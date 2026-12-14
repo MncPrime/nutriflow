@@ -5,7 +5,17 @@ nutricionista em marmitas planejadas, converte peso cozido em peso cru e gera a
 lista de compras com custos. Publicado no GitHub Pages (https://mncprime.github.io/nutriflow/).
 
 ## Arquivos
-- `index.html`: estrutura e lógica do app; estilos específicos continuam inline.
+- `index.html`: estrutura, estado (`S`), telas e cola entre os módulos; estilos
+  específicos continuam inline.
+- `src/domain/plan-parser.js`: `parsePlanText` (o `parsePlan` do `index.html` só o chama).
+- `src/domain/commercial.js`: `calculateCommercialQuote` (cálculo do ciclo, peso cru,
+  compra e custos), `DEFAULT_COOKING_FACTORS`, snapshot e texto para WhatsApp.
+- `src/utils/pricing-engine.js`: agregação de itens e arredondamento por embalagem.
+- `src/importer/`: importação de plano por PDF (pdfjs-dist local) ou texto, com
+  revisão manual antes de confirmar.
+- `src/data/catalog-service.js` e `local-db.js`: catálogo de alimentos e preços no
+  Supabase, com snapshot offline em IndexedDB (Dexie). Configuração via
+  `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (ver `.env.example`).
 - `src/style.css`: entrada do Tailwind CSS processada pelo Vite.
 - `public/sw.js`: service worker, com rede primeiro e fallback offline.
 - `public/manifest.webmanifest` e `public/icon.svg`: instalação como PWA.
@@ -19,43 +29,59 @@ O service worker exige HTTPS ou localhost.
 1. O plano do nutricionista é a fonte da verdade. O app nunca cria, troca ou
    remove alimentos nem altera quantidades por conta própria. O usuário só
    pode marcar ou desmarcar o que já está no plano.
-2. Fatores de cocção (cru = pronto ÷ fator), em `CATS`:
-   proteína 0,75 · arroz 2,5 · feijão 2,8 · macarrão 2,2 · tubérculos,
-   legumes e demais itens 1,0.
-3. O app não depende de chamadas de rede, CDN ou fontes externas em runtime.
+2. Fatores de cocção (cru = pronto ÷ fator), em `DEFAULT_COOKING_FACTORS`
+   (`src/domain/commercial.js`): proteína 0,75 · arroz 2,5 · feijão 2,8 ·
+   macarrão 2,2 · tubérculos, legumes e demais itens 1,0.
+   Esses valores são o padrão. O `cooking_factor` do catálogo pode ajustá-los,
+   mas só entre 0,3 e 4 (`cookingFactorFor`); fora disso vale o padrão.
+   O fator só se aplica a itens em gramas.
+3. O app não depende de CDN nem de fontes externas em runtime, e funciona
+   offline. A única rede permitida é o Supabase (catálogo, preços e admin),
+   sempre com fallback para o snapshot local; o link `wa.me` só abre por ação
+   do usuário.
 
 ## Modelo de dados
-O plano é texto (campo `S.text`) interpretado por `parsePlan`:
+O plano é texto (campo `S.text`) interpretado por `parsePlanText`, que também
+devolve avisos (`warnings`) para linhas ignoradas ou mal formadas:
 - `# Refeição | hora` abre uma refeição.
 - `## Nome` abre uma opção dentro da refeição (ex.: Opção 1, 2, 3 dos lanches).
   Refeições sem `##` têm uma opção única.
 - Cada linha é um componente. Alternativas ficam separadas por " ou ".
   Alternativa sem quantidade herda a quantidade da anterior.
-- Quantidade: `150g nome`, `2 un nome` ou `2 fatias nome`. Aceita fração (`1/2`).
-- Linhas sem dígito são ignoradas (ex.: "salada crua à vontade").
+- Quantidade: número (aceita `1/2` e vírgula) + unidade + nome. Unidades:
+  `g`, `kg`, `ml`, `l`, `un` e `fatias` (com sinônimos); `kg` e `l` viram g e ml.
+  Sem unidade reconhecida, vale `un`. Colher, xícara e copo geram aviso.
+- Linhas sem dígito são ignoradas, com aviso (ex.: "salada crua à vontade").
 
 Estrutura em memória: refeição → opções → componentes → alternativas
-(`{name, g, n, cat}`; `g` em gramas ou `n` em unidades).
+(`{name, g, ml, n, cat}`; só um de `g`, `ml` ou `n` é diferente de zero).
 
-Categorias (`cat`) vêm de `KW` por palavras-chave: ovo, supl, arroz, feijao, mac,
-tub, prot, out. A ordem de `KW` importa (a primeira que casa vence).
+Categorias (`cat`) vêm de palavras-chave: ovo, supl, arroz, feijao, mac, tub,
+prot, out. A ordem importa (a primeira que casa vence). A lista fica em
+`categoryMatchers` (`commercial.js`, exportada como `categoryFor`).
+No cálculo, a categoria do catálogo tem prioridade.
 
 ## Estado e persistência
 - `localStorage`, chave `nf2`. Objeto `S`: `text, days, mode, budget, tab, theme,
-  off, moff, prices`.
+  off, moff, prices`. Rascunho do importador em `nf2-draft`.
+- Catálogo e orçamentos salvos ficam em IndexedDB (`nutriflow-commercial-offline`).
 - `off`: alternativas e opções desligadas, por caminho `mi.oi.ci.ai`.
-  `moff`: refeições desligadas. `prices`: preço por nome do item.
+  `moff`: refeições desligadas. `prices`: preços digitados pelo cliente, por
+  `manualPriceKey` (nome normalizado + unidade), em R$ por kg, L ou unidade;
+  só de itens do plano (`pruneManualPrices`).
 - `off` e `moff` usam índices. Ao reler o plano (`doParse`) eles são zerados.
 
-## Lógica de planejamento (`plan()`)
+## Lógica de planejamento (`calculateCommercialQuote`, chamada por `plan()`)
 - Almoço e jantar (nome casa com `/almo|jantar/`) viram marmitas: uma por dia.
 - Outras refeições alternam as opções ativas por dia (`d % opções`).
 - Alternativas: modo "variar" divide o ciclo em blocos contíguos por alternativa;
-  modo "economizar" escolhe a de menor custo (`cst`).
-- Itens são agregados por nome + modo (g ou un); todos os ovos viram "Ovo de galinha".
-- Compra arredondada para cima por embalagem (`CATS[cat].s`, em gramas; ovos em dúzias;
-  itens em unidade, para cima).
+  modo "economizar" escolhe a de menor custo real de compra (com embalagem).
+- Itens são agregados por alimento do catálogo + unidade (g, ml ou un); sem
+  correspondência no catálogo, ficam como pendentes, sem preço.
+- Compra arredondada para cima por embalagem do catálogo, depois de somar a demanda.
 - Custo por marmita = custo dos itens de marmita rateado pela fração usada nelas.
+- Estimativa pessoal (`calculatePersonalEstimate`): preço do cliente × quantidade
+  crua, sem embalagem. É separada do orçamento comercial e não vai para o fornecedor.
 
 ## Convenções
 - Mobile first, alvos de toque de pelo menos 44 px, foco visível.
@@ -67,15 +93,17 @@ tub, prot, out. A ordem de `KW` importa (a primeira que casa vence).
   A instalação pré-carrega o HTML e os recursos locais referenciados nele.
 
 ## Limitações conhecidas (candidatas a auditoria)
-- Preços iniciais são estimativas fixas em `DEFP` e `CATS`.
+- Preços dependem do catálogo; sem catálogo sincronizado, não há preço.
 - Lanches e suplementos entram como consumo por dia × dias do ciclo.
 - A detecção de categoria por palavra-chave pode errar em nomes novos
   (cai em `out`, fator 1,0, o que subestima o cru de proteínas e grãos).
-- Não há leitura de PDF ou imagem; o plano é digitado ou colado como texto.
-- Sem testes automatizados. Validar mudanças de cálculo com o plano de exemplo
-  (`DEF`) e conferir o total do ciclo antes e depois.
+- Não há leitura de imagem; PDF só quando o texto é extraível.
+- Testes: `npm test` (node --test, em `src/**/*.test.*`). Além deles, validar
+  mudanças de cálculo com o plano de exemplo (`DEF`) e conferir o total do ciclo
+  antes e depois.
 
 ## Como trabalhar neste projeto
 - Antes de alterar cálculo ou parser, descreva o plano de mudança e aguarde aprovação.
 - Faça mudanças pequenas, em branch próprio, e mostre o diff.
-- Não adicione dependências de runtime nem recursos que exijam rede.
+- Não adicione dependências de runtime nem recursos que exijam rede além do
+  Supabase já existente.

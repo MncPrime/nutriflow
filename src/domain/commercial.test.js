@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateCommercialQuote, createQuoteSnapshot, formatWhatsAppQuote } from './commercial.js';
+import {
+  calculateCommercialQuote, createQuoteSnapshot, formatWhatsAppQuote,
+  calculatePersonalEstimate, pruneManualPrices, manualPriceKey, cookingFactorFor,
+} from './commercial.js';
 
 const config = {
   currency: 'BRL',
@@ -181,4 +184,58 @@ test('liquid purchases keep milliliters and liters distinct without density conv
   assert.equal(quote.lines[0].rawAmount, 1000);
   assert.equal(quote.lines[0].purchaseAmount, 1);
   assert.equal(quote.lines[0].unitMismatch, false);
+});
+
+const baseState = { days: 14, mode: 'var', off: {}, moff: {} };
+const noCatalog = { foods: [], aliases: [], config: null, pricesProtected: true, unavailable: true };
+
+test('cooking factor outside the allowed range falls back to the category default', () => {
+  assert.equal(cookingFactorFor({ cooking_factor: 0.75 }, 'prot'), 0.75);
+  assert.equal(cookingFactorFor({ cooking_factor: 0.8 }, 'prot'), 0.8);
+  assert.equal(cookingFactorFor({ cooking_factor: 25 }, 'arroz'), 2.5);
+  assert.equal(cookingFactorFor({ cooking_factor: 0 }, 'feijao'), 2.8);
+  assert.equal(cookingFactorFor(null, 'mac'), 2.2);
+  assert.equal(cookingFactorFor(null, 'desconhecida'), 1);
+});
+
+test('cooking factor never divides millilitre items', () => {
+  const plan = [{ name: 'Lanche', time: '', opts: [{ name: '', comps: [
+    { alts: [{ name: 'caldo de frango', g: 0, ml: 200, n: 0, cat: 'prot' }] },
+  ] }] }];
+  const quote = calculateCommercialQuote(plan, baseState, noCatalog);
+  assert.equal(quote.lines[0].rawAmount, 200 * 14);
+});
+
+test('personal estimate uses only the prices typed by the customer', () => {
+  const quote = calculateCommercialQuote(mealPlan, baseState, noCatalog);
+  const [rice, chicken] = quote.lines;
+  const prices = { [manualPriceKey(chicken)]: 20, [manualPriceKey(rice)]: '6,50' };
+  const estimate = calculatePersonalEstimate(quote.lines, prices, 14);
+  const expectedChicken = (150 * 14 / 0.75) / 1000 * 20;
+  const expectedRice = (90 * 14 / 2.5) / 1000 * 6.5;
+  assert.ok(Math.abs(estimate.total - (expectedChicken + expectedRice)) < 1e-9);
+  assert.ok(Math.abs(estimate.perDay - estimate.total / 14) < 1e-9);
+  assert.equal(estimate.complete, true);
+  const partial = calculatePersonalEstimate(quote.lines, { [manualPriceKey(chicken)]: 20 }, 14);
+  assert.equal(partial.missingCount, 1);
+  assert.equal(partial.complete, false);
+});
+
+test('manual prices do not change the commercial quote', () => {
+  const catalog = { foods, aliases: [], config };
+  const before = calculateCommercialQuote(mealPlan, baseState, catalog);
+  const after = calculateCommercialQuote(mealPlan, { ...baseState, prices: { 'x|g': 999 } }, catalog);
+  assert.equal(after.finalPrice, before.finalPrice);
+  assert.equal(after.knownFoodCost, before.knownFoodCost);
+});
+
+test('manual prices are limited to foods of the plan and to valid values', () => {
+  const quote = calculateCommercialQuote(mealPlan, baseState, noCatalog);
+  const riceKey = manualPriceKey(quote.lines[0]);
+  const chickenKey = manualPriceKey(quote.lines[1]);
+  const pruned = pruneManualPrices(
+    { [riceKey]: '7,9', [chickenKey]: -3, 'picanha|g': 80, [`${riceKey.split('|')[0]}|un`]: 2 },
+    mealPlan, quote.lines,
+  );
+  assert.deepEqual(pruned, { [riceKey]: 7.9 });
 });

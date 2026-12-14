@@ -62,6 +62,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .seg-preference{grid-template-columns:repeat(2,minmax(0,1fr))}
 .cycle-budget{margin-top:16px}
 .budget-status{margin:8px 0 0;font-size:14px;font-weight:700}
+.my-price{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:6px;font-size:12px;color:var(--mut)}
+.my-price input{width:96px;min-height:44px;text-align:right}
+.ln .my-cost{color:var(--mut);display:block;font-size:12px}
 .big{font-size:28px;font-weight:800;letter-spacing:-.02em}
 .kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
 .kpi small{color:var(--mut);display:block;font-size:12px}
@@ -190,6 +193,11 @@ import syncIcon from './src/vendor/heroicons/24/outline/arrow-path.svg?raw';
 import sunIcon from './src/vendor/heroicons/24/outline/sun.svg?raw';
 import {
   calculateCommercialQuote,
+  calculatePersonalEstimate,
+  categoryFor,
+  manualPriceKey,
+  manualPriceUnit,
+  pruneManualPrices,
   createQuoteSnapshot,
   formatQuantity,
   formatWhatsAppQuote,
@@ -269,11 +277,10 @@ const DEF=`# Café da manhã | 06:00
 70g feijão cozido
 100g filé de frango grelhado ou 100g carne patinho moída ou 2 un ovo cozido ou 130g peixe grelhado
 110g cenoura ou beterraba ou vagem ou brócolis ou couve-flor ou chuchu ou abobrinha ou tomate ou pepino`;
-const KW=[['ovo',/\bovos?\b/i],['supl',/whey|leite em p/i],['arroz',/arroz/i],['feijao',/feij[aã]o|lentilha/i],['mac',/macarr|massa|espaguete/i],['tub',/batata|ab[oó]bora|aipim|mandioca|inhame|cabotia/i],['prot',/frango|carne|patinho|peixe|til[aá]pia|bife|merluza|salm[aã]o|ac[eé]m/i]];
-const cat=n=>(KW.find(k=>k[1].test(n))||['out'])[0];
+const cat=categoryFor;
 import { foodKey as sanitizeFoodName, matchFoodName, findDuplicateFood } from './src/utils/food-matching.js';
 let S;try{S=JSON.parse(localStorage.getItem('nf2')||'null')}catch(e){}
-S=Object.assign({text:DEF,days:14,mode:'var',budget:0,tab:0,theme:'',off:{},moff:{},prices:{},priceOverrides:{},customerName:''},S||{});
+S=Object.assign({text:DEF,days:14,mode:'var',budget:0,tab:0,theme:'',off:{},moff:{},prices:{},customerName:''},S||{});delete S.priceOverrides;
 let tab=Number.isInteger(S.tab)&&S.tab>=0&&S.tab<=4?S.tab:0,P,catalogSnapshot=null,adminSession=null,adminData=null,adminFoodEdit=null,newFoodDraft=null,adminAuthMode='login',adminAuthMessage='',successMessage='',successTimer=0,planError='',screenError='',isSyncing=false,quoteHistory=[],adminPending=[],lastQuoteLink='',liveQuote=null,liveQuoteKey='',quoteRequestInFlight='',quoteErrorKey='',offlineSnapshot=null,offlineSnapshotKey='',offlineLookupKey='',adminRequests=[],captureText=S.text,imp=createSession(),foodSuggestions=[];
 const savingActions=new Set();
 S.tab=tab;
@@ -321,6 +328,26 @@ function plan(){
   return{N:quote.marmitaCount,out,lines,total:quote.foodCost??quote.knownFoodCost,marm:quote.productionCost,quote};
 }
 const esc=s=>String(s??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+function myEstimateCard(quote,estimate){
+  return `<div class="card quote-breakdown" id="my-estimate"><div><span>Minha estimativa (seus preços)</span><b>${estimate.pricedCount?fmtMoney(estimate.total,'BRL'):'—'}</b></div><div><span>Por dia</span><b>${estimate.pricedCount&&estimate.perDay!=null?fmtMoney(estimate.perDay,'BRL'):'—'}</b></div><p class="net">${estimate.complete?'Todos os itens têm preço. Custo dos alimentos crus, sem embalagem nem mão de obra.':estimate.pricedCount?`Parcial: faltam ${estimate.missingCount} de ${quote.lines.length} itens. Custo dos alimentos crus, sem embalagem nem mão de obra.`:'Digite o preço que você paga em cada item abaixo para estimar o custo do seu ciclo.'}</p></div>`;
+}
+function myPriceField(line,estimate){
+  const key=manualPriceKey(line),entry=estimate.priced.get(key),unit=manualPriceUnit(line);
+  return `<label class="my-price">Seu preço R$/${unit}<input type="text" inputmode="decimal" autocomplete="off" data-key="${esc(key)}" value="${entry?esc(String(entry.price).replace('.',',')):''}" aria-label="Seu preço de ${esc(line.name)} por ${unit}" onchange="setManualPrice(this.dataset.key,this.value)"></label><span class="my-cost">${entry?`Seu custo: ${fmtMoney(entry.cost,'BRL')}`:''}</span>`;
+}
+function setManualPrice(key,value){
+  const prices={...S.prices};
+  if(String(value).trim()==='')delete prices[key];else prices[key]=value;
+  S.prices=pruneManualPrices(prices,P,plan().quote.lines);
+  save();
+  const quote=plan().quote,estimate=calculatePersonalEstimate(quote.lines,S.prices,S.days),entry=estimate.priced.get(key);
+  const card=$('#my-estimate');if(card)card.outerHTML=myEstimateCard(quote,estimate);
+  const input=document.querySelector(`.my-price input[data-key="${CSS.escape(key)}"]`);
+  if(!input)return;
+  input.value=entry?String(entry.price).replace('.',','):'';
+  const cost=input.closest('.my-price').nextElementSibling;
+  if(cost)cost.textContent=entry?`Seu custo: ${fmtMoney(entry.cost,'BRL')}`:'';
+}
 function reportError(error){screenError=error instanceof Error?error.message:String(error);view()}
 function quoteFromSnapshot(snapshot){
   return{...snapshot,meals:snapshot.selectedMeals,offline:true,syncedAt:snapshot.syncedAt||snapshot.createdAt};
@@ -433,6 +460,8 @@ function view(){
     const budgetStatus=budget>0&&quote.finalPrice!=null
       ?`<p class="budget-status ${quote.finalPrice<=budget?'good':'warn'}" role="status">${quote.finalPrice<=budget?'Dentro':'Orçamento excedido'} do orçamento: ${fmtMoney(quote.finalPrice,quote.currency)} de ${fmtMoney(budget,quote.currency)}.</p>`
       :'';
+    const estimate=calculatePersonalEstimate(quote.lines,S.prices,S.days);
+    const estimateCard=myEstimateCard(quote,estimate);
     quote.lines.forEach(line=>(sections[sector({name:line.name,cat:line.category})]=sections[sector({name:line.name,cat:line.category})]||[]).push(line));
     const pending=quote.pendingFoods.length?`<p class="warn quote-status" role="status">Orçamento provisório: ${quote.pendingFoods.length} alimento(s) precisam de validação do administrador.</p>`:'';
     const errors=quote.configError?`<p class="warn" role="alert">${esc(quote.configError)}</p>`:'';
@@ -441,8 +470,8 @@ function view(){
       :quote.configError
       ?'<p class="quote-status">Um novo orçamento precisa de conexão para calcular valores. Quantidades continuam disponíveis.</p>'
       :`<div class="card quote-breakdown"><div><span>Custo dos alimentos${quote.foodCost==null?' (parcial conhecido)':''}</span><b>${fmtMoney(quote.knownFoodCost,quote.currency)}</b></div><div><span>Confecção</span><b>${fmtMoney(quote.productionCost,quote.currency)}</b></div><div><span>Markup</span><b>${quote.markupAmount==null?'A confirmar':fmtMoney(quote.markupAmount,quote.currency)}</b></div><div><span>Taxa do app</span><b>${quote.appFeeAmount==null?'A confirmar':fmtMoney(quote.appFeeAmount,quote.currency)}</b></div><div><span>Entrega</span><b>A combinar</b></div></div>`;
-    m.innerHTML=!quote.lines.length?`<h2>Compras e orçamento</h2>${errors}<div class="empty">Marque refeições na aba Plano ou sincronize o catálogo.</div>`:`<h2>Compras e orçamento</h2>${errors}${pending}<div class="card kpi"><div><small>Orçamento do ciclo</small><b>${quote.finalPrice==null?'A confirmar':fmtMoney(quote.finalPrice,quote.currency)}</b></div><div><small>Por marmita</small><b>${quote.unitPrice==null?'A confirmar':fmtMoney(quote.unitPrice,quote.currency)}</b></div><div><small>Itens</small><b>${quote.lines.length}</b></div></div>${budgetStatus}${breakdown}<p class="quote-status">${quote.offline&&quote.syncedAt?`Orçamento gerado offline em ${new Date(quote.syncedAt).toLocaleString('pt-BR')} — sujeito à confirmação de disponibilidade.`:quote.status==='ready'?'Orçamento calculado com o catálogo aprovado.':'Os valores dependem da validação do catálogo.'}</p>
-    ${Object.keys(sections).sort().map(section=>`<div class="sec">${esc(section)}</div>${sections[section].map(line=>`<div class="ln"><div>${esc(line.name)}<small>${line.unitMismatch?'Unidade incompatível com o catálogo':line.pending?'Aguardando aprovação ou preço do administrador':line.pricingUnavailable?'Preço protegido; conecte ao servidor para calcular':line.category==='out'||line.category==='supl'||line.category==='ovo'?'Necessário '+formatQuantity(line.rawAmount,line.baseUnit):'Prescrito '+formatQuantity(line.prescribedAmount,line.baseUnit)+' → cru '+formatQuantity(line.rawAmount,line.baseUnit)}</small>${line.pending?'<small class="quote-pending">Pendente de validação</small>':''}</div><div><b>${line.purchaseAmount==null?'A confirmar':formatQuantity(line.purchaseAmount,line.unitLabel)}</b>${line.showUnitPrice&&line.unitPrice!=null?`<small>${fmtMoney(line.unitPrice)}/${esc(line.unitLabel)}</small>`:''}${line.showUnitPrice&&line.purchaseCost!=null?`<small>Compra: ${fmtMoney(line.purchaseCost)}</small>`:''}</div></div>`).join('')}`).join('')}
+    m.innerHTML=!quote.lines.length?`<h2>Compras e orçamento</h2>${errors}<div class="empty">Marque refeições na aba Plano ou sincronize o catálogo.</div>`:`<h2>Compras e orçamento</h2>${errors}${pending}<div class="card kpi"><div><small>Orçamento do ciclo</small><b>${quote.finalPrice==null?'A confirmar':fmtMoney(quote.finalPrice,quote.currency)}</b></div><div><small>Por marmita</small><b>${quote.unitPrice==null?'A confirmar':fmtMoney(quote.unitPrice,quote.currency)}</b></div><div><small>Itens</small><b>${quote.lines.length}</b></div></div>${budgetStatus}${breakdown}${estimateCard}<p class="quote-status">${quote.offline&&quote.syncedAt?`Orçamento gerado offline em ${new Date(quote.syncedAt).toLocaleString('pt-BR')} — sujeito à confirmação de disponibilidade.`:quote.status==='ready'?'Orçamento calculado com o catálogo aprovado.':'Os valores dependem da validação do catálogo.'}</p>
+    ${Object.keys(sections).sort().map(section=>`<div class="sec">${esc(section)}</div>${sections[section].map(line=>`<div class="ln"><div>${esc(line.name)}<small>${line.unitMismatch?'Unidade incompatível com o catálogo':line.pending?'Aguardando aprovação ou preço do administrador':line.category==='out'||line.category==='supl'||line.category==='ovo'?'Necessário '+formatQuantity(line.rawAmount,line.baseUnit==='unit'?'un':line.baseUnit):'Prescrito '+formatQuantity(line.prescribedAmount,line.baseUnit==='unit'?'un':line.baseUnit)+' → cru '+formatQuantity(line.rawAmount,line.baseUnit==='unit'?'un':line.baseUnit)}</small>${line.pending?'<small class="quote-pending">Pendente de validação</small>':''}</div><div><b>${line.purchaseAmount!=null?formatQuantity(line.purchaseAmount,line.unitLabel):line.unitMismatch?'A confirmar':formatQuantity(line.rawAmount,line.baseUnit==='unit'?'un':line.baseUnit)}</b>${line.showUnitPrice&&line.unitPrice!=null?`<small>${fmtMoney(line.unitPrice)}/${esc(line.unitLabel)}</small>`:''}${line.showUnitPrice&&line.purchaseCost!=null?`<small>Compra: ${fmtMoney(line.purchaseCost)}</small>`:''}${myPriceField(line,estimate)}</div></div>`).join('')}`).join('')}
     ${quote.lines.length&&quote.marmitaCount?`<button class="p" onclick="createAndShareQuote(this)">${quote.status==='ready'?'Salvar orçamento e preparar WhatsApp':quote.pendingFoods.length?'Salvar solicitação para validação':'Salvar orçamento provisório'}</button>`:''}${lastQuoteLink?`<p><a class="s" href="${lastQuoteLink}" target="_blank" rel="noopener">Abrir orçamento no WhatsApp</a></p>`:''}${quote.offline&&quote.syncedAt?`<p class="net">Catálogo sincronizado em ${new Date(quote.syncedAt).toLocaleString('pt-BR')}.</p>`:''}`;
   }
   if(tab===4)m.innerHTML=renderAdmin();
@@ -607,6 +636,7 @@ function importConfirm(){
   const {meals}=parsePlanText(text,cat);
   if(!meals.length){imp.error='Não foi possível aplicar o plano. Revise os itens.';view();return}
   P=meals;S.text=text;S.off={};S.moff={};captureText=text;
+  S.prices=pruneManualPrices(S.prices,P);
   imp.mode='';imp.draft=null;imp.stats=null;imp.error='';imp.quickPreview=null;
   save();showSuccess(skipped.length?`Plano aplicado. ${skipped.length} item(ns) ficaram de fora por falta de quantidade.`:'Plano aplicado. Revise as refeições abaixo.');view();
 }
@@ -790,7 +820,7 @@ async function createAndShareQuote(button){
     if(adminSession)await refreshAdmin();
   });
 }
-Object.assign(window,{linkRequestAsAlias,S,DEF,save,view,go,doParse,analyzeCapture,loadExampleCapture,tg,setCustomerName,syncCatalog,openAdmin,adminLogin,adminSendPasswordReset,adminSaveRecoveryPassword,adminLogout,saveConfigFromForm,saveFoodFromForm,editAdminFood,cancelFoodEdit,setFoodStatus,deleteFood,saveAliasFromForm,deleteAlias,startPendingFood,startRemoteFoodRequest,createAndShareQuote,showSuccess,importInterpret,importPdf,importChooseSchedule,importPick,importBack,importEdit,importRemove,importMeal,importRemoveMeal,importMealSelect,importMealName,importOptionSelect,importOptionName,importCategory,importDraftResume,importDraftDiscard,importQuick,importPickFood,importDupUse,importDupKeep,importAddManual,importConfirm,importUndo});
+Object.assign(window,{setManualPrice,linkRequestAsAlias,S,DEF,save,view,go,doParse,analyzeCapture,loadExampleCapture,tg,setCustomerName,syncCatalog,openAdmin,adminLogin,adminSendPasswordReset,adminSaveRecoveryPassword,adminLogout,saveConfigFromForm,saveFoodFromForm,editAdminFood,cancelFoodEdit,setFoodStatus,deleteFood,saveAliasFromForm,deleteAlias,startPendingFood,startRemoteFoodRequest,createAndShareQuote,showSuccess,importInterpret,importPdf,importChooseSchedule,importPick,importBack,importEdit,importRemove,importMeal,importRemoveMeal,importMealSelect,importMealName,importOptionSelect,importOptionName,importCategory,importDraftResume,importDraftDiscard,importQuick,importPickFood,importDupUse,importDupKeep,importAddManual,importConfirm,importUndo});
 $('#m').addEventListener('input',event=>{if(event.target.id==='cycle-budget')setBudget(event.target.value);if(event.target.id==='tx')captureText=event.target.value});
 $('#th').onclick=()=>{const d=document.documentElement,dark=d.dataset.theme==='dark'||(!d.dataset.theme&&matchMedia('(prefers-color-scheme:dark)').matches);d.dataset.theme=S.theme=dark?'light':'dark';save();view()};
 $('#sync').onclick=syncCatalog;
