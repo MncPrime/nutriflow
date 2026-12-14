@@ -20,3 +20,12 @@ test('keeps alternatives without a repeated quantity and reports unsupported uni
   assert.equal(alternatives[1].g, 100);
   assert.match(result.warnings.join('\n'), /colheres/);
 });
+
+test('rejects zero-denominator fractions instead of producing Infinity', () => {
+  const result = parsePlanText('# Almoço\n1/0g arroz branco cozido\n1/2 un ovo', category);
+  const alternatives = result.meals[0].opts[0].comps.map(component => component.alts[0]);
+  assert.equal(alternatives.length, 1);
+  assert.equal(alternatives[0].name, 'ovo');
+  assert.equal(alternatives[0].n, 0.5);
+  assert.match(result.warnings.join('\n'), /Quantidade inválida/);
+});

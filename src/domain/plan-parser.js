@@ -8,7 +8,7 @@ const numberFrom = value => {
   const normalized = value.replace(',', '.');
   if (!normalized.includes('/')) return Number.parseFloat(normalized);
   const [numerator, denominator] = normalized.split('/').map(Number);
-  return numerator / denominator;
+  return denominator > 0 ? numerator / denominator : Number.NaN;
 };
 
 function parseAlternative(part, previous, categoryForName) {
@@ -19,6 +19,7 @@ function parseAlternative(part, previous, categoryForName) {
       : { warning: `Não foi possível identificar quantidade e unidade em “${part.trim()}”.` };
   }
   let quantity = numberFrom(match[1]);
+  if (!Number.isFinite(quantity) || quantity <= 0) return { warning: `Quantidade inválida em “${part.trim()}”.` };
   const rest = match[2].trim();
   let unit = 'un';
   let name = rest;

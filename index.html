@@ -335,7 +335,9 @@ function loadOfflineQuote(key){
 }
 function ensureOnlineQuote(){
   const key=quoteKeyForState();
-  if(tab!==3)return;
+  // No modo "economizar" o cardápio depende dos preços do servidor: buscar também nas abas Ciclo e Marmitas.
+  const needsServerQuote=tab===3||(S.mode==='eco'&&(tab===1||tab===2));
+  if(!needsServerQuote)return;
   if(!navigator.onLine){loadOfflineQuote(key);return}
   if(!supabaseConfigured||liveQuoteKey===key||quoteRequestInFlight===key||quoteErrorKey===key)return;
   quoteRequestInFlight=key;
