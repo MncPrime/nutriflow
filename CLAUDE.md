@@ -40,6 +40,18 @@ O service worker exige HTTPS ou localhost.
    sempre com fallback para o snapshot local; o link `wa.me` só abre por ação
    do usuário.
 
+4. Preço e pedido:
+   - O preço do orçamento é o da tabela do fornecedor (catálogo), não o do mercado
+     no dia. O fornecedor assume a variação dentro da validade.
+   - `safety_margin_percent` (0 a 50, padrão 0) é somada ao custo dos alimentos
+     antes de markup e taxa: `(alimentos + margem + confecção) ÷ (1 − taxas)`.
+   - `quote_validity_days` (1 a 30, padrão 3): vencido (`isQuoteExpired`), o
+     orçamento não pode ser enviado e precisa ser recalculado.
+   - `deposit_percent` (0 a 100, padrão 0): sinal por Pix depois que o fornecedor
+     confirma o pedido e antes de ele comprar. O app só informa o valor; o
+     dinheiro vai direto ao fornecedor.
+   - A margem de segurança é interna: só aparece ao cliente com `show_food_prices`.
+
 ## Modelo de dados
 O plano é texto (campo `S.text`) interpretado por `parsePlanText`, que também
 devolve avisos (`warnings`) para linhas ignoradas ou mal formadas:
@@ -89,6 +101,9 @@ No cálculo, a categoria do catálogo tem prioridade.
   `[data-theme=dark]`. Nunca usar cores fixas fora das variáveis.
 - Texto da interface em português do Brasil.
 - Qualquer leitura ou escrita em `localStorage` fica dentro de try/catch.
+- Mudança de banco é uma migração nova em `supabase/migrations/`. Aplicar a migração
+  em produção antes do merge quando o código novo lê ou grava colunas novas, e
+  rodar o deploy da função `commercial-quote` depois.
 - Ao mudar a lógica de instalação/ativação do service worker, aumentar a versão `V`.
   A instalação pré-carrega o HTML e os recursos locais referenciados nele.
 
