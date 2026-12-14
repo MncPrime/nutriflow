@@ -15,7 +15,15 @@ const categoryMatchers = [
   ['prot', /frango|carne|patinho|peixe|til[aá]pia|bife|merluza|salm[aã]o|ac[eé]m/i],
 ];
 
-const categoryFor = name => categoryMatchers.find(([, matcher]) => matcher.test(name))?.[0] ?? 'out';
+export const COOKING_FACTOR_LIMITS = { min: 0.3, max: 4 };
+
+export function cookingFactorFor(food, category) {
+  const fallback = DEFAULT_COOKING_FACTORS[category] || 1;
+  const custom = Number(food?.cooking_factor);
+  return custom >= COOKING_FACTOR_LIMITS.min && custom <= COOKING_FACTOR_LIMITS.max ? custom : fallback;
+}
+
+export const categoryFor = name => categoryMatchers.find(([, matcher]) => matcher.test(name))?.[0] ?? 'out';
 const normalizeBaseUnit = unit => unit === 'unit' ? 'un' : unit;
 
 function catalogIndex(catalog) {
@@ -54,7 +62,7 @@ function makeEngineItem(alternative, food) {
     name: food.canonical_name,
     prescribedQuantity: quantity,
     prescribedUnit,
-    cooking: { factor: Number(food.cooking_factor) || DEFAULT_COOKING_FACTORS[food.category] || 1 },
+    cooking: { factor: cookingFactorFor(food, food.category) },
     pricing: {
       unit: purchaseUnitName,
       price: food.price_per_purchase_unit == null ? 0 : Number(food.price_per_purchase_unit),
@@ -163,8 +171,8 @@ export function calculateCommercialQuote(meals, state, catalog, now = new Date()
           };
         }
         line.prescribedAmount += prescribedAmount;
-        const factor = unitMismatch ? 1 : Number(food?.cooking_factor) || DEFAULT_COOKING_FACTORS[line.category] || 1;
-        line.rawAmount += selected.g || selected.ml ? prescribedAmount / factor : prescribedAmount;
+        const factor = unitMismatch || !selected.g ? 1 : cookingFactorFor(food, line.category);
+        line.rawAmount += prescribedAmount / factor;
         line.unitMismatch ||= unitMismatch;
         line.pending ||= !catalog?.unavailable && (!food || unitMismatch || (food.price_per_purchase_unit == null && !catalog?.pricesProtected));
         line.pricingUnavailable ||= Boolean(catalog?.unavailable || (food && food.price_per_purchase_unit == null && catalog?.pricesProtected));
@@ -245,6 +253,61 @@ export function calculateCommercialQuote(meals, state, catalog, now = new Date()
     offline: typeof navigator !== 'undefined' && !navigator.onLine,
     configSnapshot: config ? structuredClone(config) : null,
   };
+}
+
+export const manualPriceKey = line => `${sanitizeFoodName(line.name)}|${normalizeBaseUnit(line.baseUnit)}`;
+
+export const manualPriceUnit = line => {
+  const unit = normalizeBaseUnit(line.baseUnit);
+  return unit === 'g' ? 'kg' : unit === 'ml' ? 'L' : 'un';
+};
+
+const validManualPrice = value => {
+  const price = typeof value === 'string' ? Number(value.replace(',', '.')) : Number(value);
+  return value !== '' && value != null && Number.isFinite(price) && price > 0 ? price : null;
+};
+
+/**
+ * Estimativa pessoal do cliente: usa só os preços que ele digitou (por kg, L ou
+ * unidade) sobre a quantidade crua de cada linha. Não altera o orçamento comercial.
+ */
+export function calculatePersonalEstimate(lines, prices = {}, days = 0) {
+  const priced = new Map();
+  let total = 0;
+  for (const line of lines ?? []) {
+    const key = manualPriceKey(line);
+    const price = validManualPrice(prices?.[key]);
+    if (price == null) continue;
+    const unit = normalizeBaseUnit(line.baseUnit);
+    const cost = (unit === 'un' ? line.rawAmount : line.rawAmount / 1000) * price;
+    priced.set(key, { price, cost });
+    total += cost;
+  }
+  const itemCount = (lines ?? []).length;
+  return {
+    priced,
+    total,
+    perDay: days > 0 ? total / days : null,
+    pricedCount: priced.size,
+    missingCount: itemCount - priced.size,
+    complete: itemCount > 0 && priced.size === itemCount,
+  };
+}
+
+/** Mantém só preços de itens que existem no plano (nomes do plano ou linhas atuais). */
+export function pruneManualPrices(prices = {}, meals = [], lines = []) {
+  const allowed = new Set(lines.map(manualPriceKey));
+  for (const meal of meals) for (const option of meal.opts) for (const component of option.comps) {
+    for (const alternative of component.alts) {
+      allowed.add(manualPriceKey({
+        name: alternative.name,
+        baseUnit: alternative.ml ? 'ml' : alternative.g ? 'g' : 'un',
+      }));
+    }
+  }
+  return Object.fromEntries(Object.entries(prices ?? {})
+    .filter(([key, value]) => allowed.has(key) && validManualPrice(value) != null)
+    .map(([key, value]) => [key, validManualPrice(value)]));
 }
 
 export function formatQuantity(value, unit) {
