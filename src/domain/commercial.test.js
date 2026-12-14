@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateCommercialQuote, createQuoteSnapshot, formatWhatsAppQuote } from './commercial.js';
+import { calculateCommercialQuote, createQuoteSnapshot, formatWhatsAppQuote, hasValidPurchaseUnit } from './commercial.js';
 
 const config = {
   currency: 'BRL',
@@ -169,6 +169,29 @@ test('the same catalog food in incompatible plan units remains separated and pro
   assert.equal(quote.lines.length, 2);
   assert.equal(quote.lines.some(line => line.unitMismatch && line.baseUnit === 'g'), true);
   assert.equal(quote.lines.some(line => !line.unitMismatch && line.baseUnit === 'ml'), true);
+});
+
+test('unrecognized purchase-unit labels are not priced as per-gram or per-unit', () => {
+  const badLabel = [{ ...foods[0], id: 'bread', canonical_name: 'pão de forma', base_unit: 'g', purchase_unit_label: 'pacote', purchase_increment: 500, price_per_purchase_unit: 8 }];
+  const quote = calculateCommercialQuote(
+    [{ ...mealPlan[0], opts: [{ ...mealPlan[0].opts[0], comps: [{ alts: [{ name: 'pão de forma', g: 100, n: 0, ml: 0, cat: 'out' }] }] }] }],
+    { days: 7, mode: 'var', off: {}, moff: {} },
+    { foods: badLabel, aliases: [], config },
+  );
+  assert.equal(quote.status, 'provisional');
+  assert.equal(quote.lines[0].unitMismatch, true);
+  assert.equal(quote.lines[0].purchaseCost, null);
+  assert.equal(quote.finalPrice, null);
+});
+
+test('purchase-unit labels must belong to the same measure family as the base unit', () => {
+  assert.equal(hasValidPurchaseUnit({ purchase_unit_label: 'kg', base_unit: 'g' }), true);
+  assert.equal(hasValidPurchaseUnit({ purchase_unit_label: 'l', base_unit: 'ml' }), true);
+  assert.equal(hasValidPurchaseUnit({ purchase_unit_label: 'unidade', base_unit: 'unit' }), true);
+  assert.equal(hasValidPurchaseUnit({ purchase_unit_label: 'fatia', base_unit: 'unit' }), true);
+  assert.equal(hasValidPurchaseUnit({ purchase_unit_label: 'pacote', base_unit: 'g' }), false);
+  assert.equal(hasValidPurchaseUnit({ purchase_unit_label: 'dúzia', base_unit: 'unit' }), false);
+  assert.equal(hasValidPurchaseUnit({ purchase_unit_label: 'kg', base_unit: 'ml' }), false);
 });
 
 test('liquid purchases keep milliliters and liters distinct without density conversion', () => {

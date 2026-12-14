@@ -192,6 +192,7 @@ import {
   calculateCommercialQuote,
   createQuoteSnapshot,
   formatQuantity,
+  hasValidPurchaseUnit,
   formatWhatsAppQuote,
 } from './src/domain/commercial.js';
 import { parsePlanText } from './src/domain/plan-parser.js';
@@ -695,6 +696,7 @@ function foodFormValues(status=$('#food-status').value){
 }
 async function saveFoodFromForm(button){
   const food=foodFormValues();
+  if(!hasValidPurchaseUnit(food)){reportError(new Error('Unidade de compra inválida. Use kg, g, l, ml, un ou fatia, compatível com a unidade base do alimento.'));return}
   if(food.approval_status==='approved'&&!hasPrice(food.price_per_purchase_unit)){reportError(new Error('Informe um preço válido antes de aprovar o alimento.'));return}
   const dup=findDuplicateFood(food.canonical_name,adminData?.foods||[],adminData?.aliases||[],{excludeId:adminFoodEdit||undefined});
   if(dup?.kind==='exact'){reportError(new Error(`Já existe “${dup.matched}” no catálogo (${dup.food.canonical_name}). Use o item existente ou cadastre um sinônimo.`));return}

@@ -18,6 +18,19 @@ const categoryMatchers = [
 const categoryFor = name => categoryMatchers.find(([, matcher]) => matcher.test(name))?.[0] ?? 'out';
 const normalizeBaseUnit = unit => unit === 'unit' ? 'un' : unit;
 
+// Rótulos de unidade de compra reconhecidos e a família de medida a que pertencem.
+// Qualquer outro rótulo não pode ser precificado com segurança.
+const PURCHASE_LABEL_FAMILY = {
+  kg: 'g', g: 'g', l: 'ml', ml: 'ml',
+  un: 'un', und: 'un', unid: 'un', unidade: 'un', unidades: 'un', unit: 'un', fatia: 'un', fatias: 'un',
+};
+
+export function hasValidPurchaseUnit(food) {
+  const label = String(food?.purchase_unit_label ?? '').trim().toLocaleLowerCase('pt-BR');
+  const family = PURCHASE_LABEL_FAMILY[label];
+  return family !== undefined && family === normalizeBaseUnit(food?.base_unit);
+}
+
 function catalogIndex(catalog) {
   const foods = catalog?.foods ?? [];
   const index = new Map();
@@ -137,7 +150,7 @@ export function calculateCommercialQuote(meals, state, catalog, now = new Date()
         const food = lookup.get(sanitizeFoodName(selected.name)) ?? null;
         const baseUnit = selected.ml ? 'ml' : selected.g ? 'g' : 'unit';
         const prescribedAmount = selected.ml || selected.g || selected.n;
-        const unitMismatch = Boolean(food && normalizeBaseUnit(food.base_unit) !== normalizeBaseUnit(baseUnit));
+        const unitMismatch = Boolean(food && (normalizeBaseUnit(food.base_unit) !== normalizeBaseUnit(baseUnit) || !hasValidPurchaseUnit(food)));
         const foodKey = food?.id ?? `pending:${sanitizeFoodName(selected.name)}`;
         const key = `${foodKey}|${normalizeBaseUnit(baseUnit)}`;
         let line = requirements.get(key);
