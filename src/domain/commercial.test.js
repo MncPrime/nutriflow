@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   calculateCommercialQuote, createQuoteSnapshot, formatWhatsAppQuote,
   calculatePersonalEstimate, pruneManualPrices, manualPriceKey, cookingFactorFor,
+  validateQuoteRules, isQuoteExpired,
 } from './commercial.js';
 
 const config = {
@@ -238,4 +239,58 @@ test('manual prices are limited to foods of the plan and to valid values', () =>
     mealPlan, quote.lines,
   );
   assert.deepEqual(pruned, { [riceKey]: 7.9 });
+});
+
+const fixedNow = new Date('2026-12-14T12:00:00.000Z');
+const quoteWith = extra => calculateCommercialQuote(
+  mealPlan, baseState, { foods, aliases: [], config: { ...config, ...extra } }, fixedNow,
+);
+
+test('quote rules default to no safety margin, 3 days and no deposit', () => {
+  const base = quoteWith({});
+  const explicit = quoteWith({ safety_margin_percent: 0, quote_validity_days: 3, deposit_percent: 0 });
+  assert.equal(base.status, 'ready');
+  assert.equal(base.finalPrice, explicit.finalPrice);
+  assert.equal(base.safetyAmount, 0);
+  assert.equal(base.depositAmount, 0);
+  assert.equal(base.validUntil, '2026-12-17T12:00:00.000Z');
+});
+
+test('safety margin is added to the food cost before markup and fees', () => {
+  const base = quoteWith({});
+  const safe = quoteWith({ safety_margin_percent: 5 });
+  const rate = (config.markup_percent + config.app_fee_percent) / 100;
+  assert.ok(Math.abs(safe.safetyAmount - base.knownFoodCost * 0.05) < 1e-9);
+  assert.ok(Math.abs(safe.finalPrice - (base.knownFoodCost * 1.05 + base.productionCost) / (1 - rate)) < 1e-9);
+  assert.equal(safe.knownFoodCost, base.knownFoodCost);
+});
+
+test('deposit and validity follow the supplier configuration', () => {
+  const half = quoteWith({ deposit_percent: 50, quote_validity_days: 7 });
+  assert.ok(Math.abs(half.depositAmount - half.finalPrice / 2) < 1e-9);
+  assert.equal(half.validUntil, '2026-12-21T12:00:00.000Z');
+  const full = quoteWith({ deposit_percent: 100 });
+  assert.equal(full.depositAmount, full.finalPrice);
+  assert.equal(isQuoteExpired(half, new Date('2026-12-21T11:59:00.000Z')), false);
+  assert.equal(isQuoteExpired(half, new Date('2026-12-21T12:01:00.000Z')), true);
+  assert.equal(isQuoteExpired({ validUntil: null }), false);
+});
+
+test('invalid quote rules block the final price', () => {
+  assert.match(validateQuoteRules({ safety_margin_percent: 80 }), /margem de segurança/);
+  assert.match(validateQuoteRules({ quote_validity_days: 0 }), /validade/);
+  assert.match(validateQuoteRules({ quote_validity_days: 2.5 }), /validade/);
+  assert.match(validateQuoteRules({ deposit_percent: 120 }), /sinal/);
+  assert.equal(validateQuoteRules({}), null);
+  const quote = quoteWith({ deposit_percent: 120 });
+  assert.equal(quote.status, 'configuration-error');
+  assert.equal(quote.finalPrice, null);
+});
+
+test('WhatsApp text shows validity and deposit, and keeps the safety margin internal', () => {
+  const quote = quoteWith({ safety_margin_percent: 5, deposit_percent: 50 });
+  const text = decodeURIComponent(formatWhatsAppQuote(createQuoteSnapshot(quote, baseState, 'Ana')));
+  assert.match(text, /Válido até/);
+  assert.match(text, /Sinal para confirmar: R\$/);
+  assert.doesNotMatch(text, /Margem de segurança/);
 });

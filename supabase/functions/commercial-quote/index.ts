@@ -119,7 +119,7 @@ Deno.serve(async request => {
         .select('id,business_id,food_id,alias')
         .eq('business_id', BUSINESS_ID),
       adminClient.from('business_configs')
-        .select('currency,show_food_prices,packaging_cost_per_meal,labor_cost_per_meal,overhead_cost_per_meal,markup_percent,app_fee_percent')
+        .select('currency,show_food_prices,packaging_cost_per_meal,labor_cost_per_meal,overhead_cost_per_meal,markup_percent,app_fee_percent,safety_margin_percent,quote_validity_days,deposit_percent')
         .eq('business_id', BUSINESS_ID)
         .eq('is_active', true)
         .single(),

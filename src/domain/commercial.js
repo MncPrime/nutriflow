@@ -98,6 +98,35 @@ function chooseByActualPurchaseCost(alternatives, state, day, days, lookup) {
   ).alternative;
 }
 
+export const QUOTE_RULE_DEFAULTS = { safety_margin_percent: 0, quote_validity_days: 3, deposit_percent: 0 };
+
+/** Margem de segurança, validade e sinal; campos ausentes usam o padrão. */
+export function quoteRules(config) {
+  const read = key => config?.[key] == null || config[key] === '' ? QUOTE_RULE_DEFAULTS[key] : Number(config[key]);
+  return {
+    safetyMarginPercent: read('safety_margin_percent'),
+    validityDays: read('quote_validity_days'),
+    depositPercent: read('deposit_percent'),
+  };
+}
+
+export function validateQuoteRules(config) {
+  const rules = quoteRules(config);
+  if (!(rules.safetyMarginPercent >= 0 && rules.safetyMarginPercent <= 50)) {
+    return 'A margem de segurança deve ficar entre 0% e 50%.';
+  }
+  if (!Number.isInteger(rules.validityDays) || rules.validityDays < 1 || rules.validityDays > 30) {
+    return 'A validade do orçamento deve ser de 1 a 30 dias.';
+  }
+  if (!(rules.depositPercent >= 0 && rules.depositPercent <= 100)) {
+    return 'O sinal deve ficar entre 0% e 100%.';
+  }
+  return null;
+}
+
+export const isQuoteExpired = (quote, now = new Date()) =>
+  Boolean(quote?.validUntil) && new Date(quote.validUntil).getTime() < now.getTime();
+
 function validateConfig(config, days) {
   if (!config) return 'Parâmetros comerciais ainda não foram sincronizados.';
   const percentages = [Number(config.markup_percent), Number(config.app_fee_percent)];
@@ -113,7 +142,7 @@ function validateConfig(config, days) {
     return 'A configuração comercial contém um custo inválido.';
   }
   if (!Number.isInteger(days) || days < 1) return 'O ciclo precisa ter pelo menos um dia.';
-  return null;
+  return validateQuoteRules(config);
 }
 
 export function calculateCommercialQuote(meals, state, catalog, now = new Date()) {
@@ -224,9 +253,14 @@ export function calculateCommercialQuote(meals, state, catalog, now = new Date()
   ) * marmitaCount;
   const rate = (Number(config?.markup_percent ?? 0) + Number(config?.app_fee_percent ?? 0)) / 100;
   const noPortions = marmitaCount === 0;
+  const rules = quoteRules(config);
+  const safetyAmount = configError ? null : knownFoodCost * rules.safetyMarginPercent / 100;
   const finalPrice = !configError && !hasPending && !noPortions
-    ? (knownFoodCost + productionCost) / (1 - rate)
+    ? (knownFoodCost + safetyAmount + productionCost) / (1 - rate)
     : null;
+  const validUntil = configError
+    ? null
+    : new Date(now.getTime() + rules.validityDays * 86_400_000).toISOString();
   const markupAmount = finalPrice == null ? null : finalPrice * Number(config?.markup_percent ?? 0) / 100;
   const appFeeAmount = finalPrice == null ? null : finalPrice * Number(config?.app_fee_percent ?? 0) / 100;
 
@@ -243,6 +277,10 @@ export function calculateCommercialQuote(meals, state, catalog, now = new Date()
     productionCost,
     markupAmount,
     appFeeAmount,
+    safetyAmount,
+    validUntil,
+    depositPercent: configError ? null : rules.depositPercent,
+    depositAmount: finalPrice == null ? null : finalPrice * rules.depositPercent / 100,
     finalPrice,
     unitPrice: finalPrice != null && marmitaCount > 0 ? finalPrice / marmitaCount : null,
     status: configError ? 'configuration-error' : noPortions ? 'no-portions' : hasPending ? 'provisional' : 'ready',
@@ -338,6 +376,10 @@ export function createQuoteSnapshot(quote, state, customerName = '') {
     productionCost: quote.productionCost,
     markupAmount: quote.markupAmount,
     appFeeAmount: quote.appFeeAmount,
+    safetyAmount: quote.safetyAmount ?? null,
+    validUntil: quote.validUntil ?? null,
+    depositPercent: quote.depositPercent ?? null,
+    depositAmount: quote.depositAmount ?? null,
     finalPrice: quote.finalPrice,
     unitPrice: quote.unitPrice,
     status: quote.status,
@@ -369,11 +411,16 @@ export function formatWhatsAppQuote(snapshot) {
     ...(showCostBreakdown ? [
       `Custo dos alimentos: ${snapshot.pricingUnavailable ? 'indisponível sem conexão com o servidor' : snapshot.foodCost == null ? `provisório (${money.format(snapshot.knownFoodCost)} conhecido)` : money.format(snapshot.foodCost)}`,
       `Custo de confecção: ${snapshot.configError ? 'a confirmar após sincronizar' : money.format(snapshot.productionCost)}`,
+      ...(snapshot.safetyAmount ? [`Margem de segurança: ${money.format(snapshot.safetyAmount)}`] : []),
       `Markup: ${snapshot.markupAmount == null ? 'sujeito à confirmação' : money.format(snapshot.markupAmount)}`,
       `Taxa do app: ${snapshot.appFeeAmount == null ? 'sujeita à confirmação' : money.format(snapshot.appFeeAmount)}`,
     ] : []),
     `Total estimado: ${snapshot.finalPrice == null ? 'Provisório / sujeito à confirmação' : money.format(snapshot.finalPrice)}`,
     `Por marmita: ${snapshot.unitPrice == null ? 'sujeito à confirmação' : money.format(snapshot.unitPrice)}`,
+    ...(snapshot.finalPrice != null && snapshot.validUntil
+      ? [`Válido até ${new Date(snapshot.validUntil).toLocaleDateString('pt-BR')}.`] : []),
+    ...(snapshot.depositAmount
+      ? [`Sinal para confirmar: ${money.format(snapshot.depositAmount)} (Pix, após a confirmação do fornecedor).`] : []),
     ...(snapshot.pendingFoods.length
       ? ['', 'Pendentes de validação do admin:', ...snapshot.pendingFoods.map(food => `  • ${food.name}: ${food.rawAmount} ${food.baseUnit}`)]
       : []),

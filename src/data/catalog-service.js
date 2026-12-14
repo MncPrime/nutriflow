@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { getCatalogSnapshot, saveCatalogSnapshot } from './local-db.js';
+import { validateQuoteRules } from '../domain/commercial.js';
 
 const BUSINESS_ID = '00000000-0000-0000-0000-000000000001';
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
@@ -71,6 +72,8 @@ export function validateCatalogSnapshot(snapshot) {
     if (costs.some(value => !Number.isFinite(value) || value < 0)) {
       throw new Error('Configuração inválida: os custos de confecção devem ser valores não negativos.');
     }
+    const rulesError = validateQuoteRules(config);
+    if (rulesError) throw new Error(`Configuração inválida: ${rulesError}`);
   }
   for (const food of snapshot.foods) {
     if (!food.id || !food.canonical_name || !['g', 'ml', 'unit'].includes(food.base_unit)
@@ -251,7 +254,12 @@ export async function saveAdminConfig({ id, ...values }) {
     overhead_cost_per_meal: Number(values.overhead_cost_per_meal),
     markup_percent: Number(values.markup_percent),
     app_fee_percent: Number(values.app_fee_percent),
+    safety_margin_percent: Number(values.safety_margin_percent),
+    quote_validity_days: Number(values.quote_validity_days),
+    deposit_percent: Number(values.deposit_percent),
   };
+  const rulesError = validateQuoteRules(row);
+  if (rulesError) throw new Error(rulesError);
   if (row.markup_percent + row.app_fee_percent >= 100) {
     throw new Error('Markup e taxa do app devem somar menos de 100%.');
   }
