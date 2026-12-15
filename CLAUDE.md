@@ -1,6 +1,6 @@
 # NutriFlow: contexto do projeto
 
-PWA offline, mobile first, tema claro e escuro. Transforma o plano alimentar de um
+PWA offline, mobile first, tema claro (padrão) e escuro. Transforma o plano alimentar de um
 nutricionista em marmitas planejadas, converte peso cozido em peso cru e gera a
 lista de compras com custos. Publicado no GitHub Pages (https://mncprime.github.io/nutriflow/).
 
@@ -97,8 +97,9 @@ No cálculo, a categoria do catálogo tem prioridade.
 
 ## Convenções
 - Mobile first, alvos de toque de pelo menos 44 px, foco visível.
-- Tema por variáveis CSS; redefinir em `prefers-color-scheme` e em
-  `[data-theme=dark]`. Nunca usar cores fixas fora das variáveis.
+- Tema por variáveis CSS. O claro é o padrão; o escuro só entra por escolha do
+  usuário (`[data-theme=dark]`, salvo em `S.theme`) e não segue o tema do sistema.
+  Nunca usar cores fixas fora das variáveis.
 - Texto da interface em português do Brasil.
 - Qualquer leitura ou escrita em `localStorage` fica dentro de try/catch.
 - Mudança de banco é uma migração nova em `supabase/migrations/`. Aplicar a migração
