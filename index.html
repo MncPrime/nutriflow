@@ -11,9 +11,9 @@
 <link href="./src/style.css" rel="stylesheet">
 <style>
 :root{--bg:#F3F5F1;--card:#FFFFFF;--sunk:#E9EDE6;--ink:#15231C;--mut:#56655D;--line:#D5DDD3;--pri:#0F6B4F;--onpri:#FFFFFF;--acc:#B25E00;--bad:#A8271F;--ok:#0F6B4F;
-  --prot:#B8452E;--arroz:#C28A12;--feijao:#6B4330;--tub:#3F7F45;--out:#5E7286;--r-s:8px;--r-m:14px;--r-l:22px;--r-pill:999px}
+  --prot:#B8452E;--arroz:#C28A12;--feijao:#6B4330;--tub:#3F7F45;--out:#5E7286;--r-s:8px;--r-m:14px;--r-l:22px;--r-pill:999px;--scrim:rgb(0 0 0/.45)}
 :root[data-theme=dark]{--bg:#0F1512;--card:#18211C;--sunk:#111815;--ink:#E9F0EB;--mut:#9BABA2;--line:#2A3731;--pri:#4FC596;--onpri:#06231A;--acc:#F0A63A;--bad:#F08A80;--ok:#4FC596;
-  --prot:#E27A62;--arroz:#E0B24A;--feijao:#C09077;--tub:#7DBE83;--out:#9DB0C2}
+  --prot:#E27A62;--arroz:#E0B24A;--feijao:#C09077;--tub:#7DBE83;--out:#9DB0C2;--scrim:rgb(0 0 0/.6)}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
@@ -173,6 +173,35 @@ button[aria-disabled=true]{opacity:.55}
 .quote-breakdown{display:grid;gap:8px}.quote-breakdown div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:4px 0}.quote-breakdown span{color:var(--mut)}
 @media(max-width:420px){main{padding:14px}.plan-meal{padding:14px}.plan-heading h2,#m>h2{font-size:24px}.plan-meal-name{font-size:16px}.chip{font-size:12px;padding:8px 10px}}
 @media(max-width:360px){.topbar{padding-inline:12px;gap:8px}.topbar-actions{gap:0}.topbar-actions button{width:44px;height:44px;min-width:44px}.topbar h1{font-size:21px}}
+/* plano: etiquetas por categoria, abertura e folha */
+.chip.food{display:inline-flex;align-items:center;gap:8px;padding:0 14px 0 10px;border:1.5px solid var(--line);background:var(--card);font-size:15px;text-align:left}
+.chip.food::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--c,var(--out))}
+.chip.food[aria-pressed=true]{border-color:var(--line);background:var(--card)}
+.chip.food[aria-pressed=false]{opacity:1;color:var(--mut);background:transparent}
+.chip.food[aria-pressed=false]::before{background:transparent;border:1.5px solid var(--line)}
+.chip.food small{color:var(--mut);font-size:13px;white-space:nowrap}
+.chip-or{align-self:center;color:var(--mut);font-size:13px}
+.meal-count{margin-left:6px;font-size:13px;font-weight:400;color:var(--mut);white-space:nowrap}
+.plan-actions{display:grid;margin-top:14px}
+.intro{display:grid;place-items:center;min-height:calc(100dvh - 240px)}
+.intro-start{display:grid;justify-items:center;gap:26px;padding:12px 20px;border:0;border-radius:var(--r-l);background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+.intro-mark{display:grid;place-items:center;width:104px;height:104px;border-radius:50%;background:var(--pri);color:var(--onpri);box-shadow:0 0 0 8px color-mix(in srgb,var(--pri) 16%,transparent),0 10px 24px color-mix(in srgb,var(--pri) 38%,transparent);transition:transform .12s}
+.intro-mark svg{width:50px;height:50px}
+.intro-start:hover .intro-mark{box-shadow:0 0 0 10px color-mix(in srgb,var(--pri) 22%,transparent),0 12px 28px color-mix(in srgb,var(--pri) 44%,transparent)}
+.intro-start:active .intro-mark{transform:scale(.96)}
+.intro-label{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.sheet-wrap{position:fixed;inset:0;z-index:50;display:grid;align-items:end;justify-items:center;background:var(--scrim)}
+.sheet{width:100%;max-width:560px;max-height:88dvh;overflow:auto;overscroll-behavior:contain;background:var(--card);border-radius:var(--r-l) var(--r-l) 0 0;padding:0 18px calc(18px + env(safe-area-inset-bottom,0px));transition:transform .2s ease-out}
+.sheet .capture-card{padding:0}
+.sheet-grip{display:grid;place-items:center;height:28px;margin:0 -18px 4px;touch-action:none;cursor:grab}
+.sheet-grip::before{content:"";width:40px;height:5px;border-radius:var(--r-pill);background:var(--line)}
+.sheet-wrap.enter{animation:scrim-in .3s ease-out}
+.sheet-wrap.enter .sheet{animation:sheet-up .3s ease-out}
+.sheet-wrap.leave{animation:scrim-in .24s ease-in reverse forwards}
+.sheet-wrap.leave .sheet{animation:sheet-down .24s ease-in forwards}
+@keyframes scrim-in{from{background:transparent}}
+@keyframes sheet-up{from{transform:translateY(100%)}}
+@keyframes sheet-down{from{transform:translateY(var(--from,0px))}to{transform:translateY(100%)}}
 /* desktop: trilho de etapas à esquerda, conteúdo ao lado */
 @media(min-width:960px){
   body{display:grid;grid-template-columns:232px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
@@ -183,6 +212,12 @@ button[aria-disabled=true]{opacity:.55}
   main{grid-row:2;grid-column:2;max-width:none;margin:0;padding:8px 28px 40px}
   main>*{max-width:760px}
   #m>h2,.plan-heading h2{font-size:34px}
+  body.noplan nav{display:none}
+  body.noplan main{grid-column:1/-1}
+  body.noplan main>*{max-width:none}
+  .sheet-wrap{align-items:center;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+  .sheet{border-radius:var(--r-l);padding-top:18px}
+  .sheet-grip{display:none}
 }
 </style>
 </head>
@@ -295,8 +330,8 @@ const DEF=`# Café da manhã | 06:00
 const cat=categoryFor;
 import { foodKey as sanitizeFoodName, matchFoodName, findDuplicateFood } from './src/utils/food-matching.js';
 let S;try{S=JSON.parse(localStorage.getItem('nf2')||'null')}catch(e){}
-S=Object.assign({text:DEF,days:14,mode:'var',budget:0,tab:0,theme:'',off:{},moff:{},prices:{},customerName:''},S||{});delete S.priceOverrides;
-let tab=Number.isInteger(S.tab)&&S.tab>=0&&S.tab<=4?S.tab:0,P,catalogSnapshot=null,adminSession=null,adminData=null,adminFoodEdit=null,newFoodDraft=null,adminAuthMode='login',adminAuthMessage='',successMessage='',successTimer=0,planError='',screenError='',isSyncing=false,quoteHistory=[],adminPending=[],lastQuoteLink='',liveQuote=null,liveQuoteKey='',quoteRequestInFlight='',quoteErrorKey='',offlineSnapshot=null,offlineSnapshotKey='',offlineLookupKey='',adminRequests=[],captureText=S.text,imp=createSession(),foodSuggestions=[];
+S=Object.assign({text:'',days:14,mode:'var',budget:0,tab:0,theme:'',off:{},moff:{},prices:{},customerName:''},S||{});delete S.priceOverrides;
+let tab=Number.isInteger(S.tab)&&S.tab>=0&&S.tab<=4?S.tab:0,P,catalogSnapshot=null,adminSession=null,adminData=null,adminFoodEdit=null,newFoodDraft=null,adminAuthMode='login',adminAuthMessage='',successMessage='',successTimer=0,planError='',screenError='',isSyncing=false,quoteHistory=[],adminPending=[],lastQuoteLink='',liveQuote=null,liveQuoteKey='',quoteRequestInFlight='',quoteErrorKey='',offlineSnapshot=null,offlineSnapshotKey='',offlineLookupKey='',adminRequests=[],captureText=S.text,imp=createSession(),foodSuggestions=[],planOpen=false,planJustOpened=false;
 const savingActions=new Set();
 S.tab=tab;
 function quoteKeyForState(state=S){return JSON.stringify({text:state.text,days:state.days,mode:state.mode,off:state.off,moff:state.moff})}
@@ -452,13 +487,22 @@ function view(){
   $('#th').innerHTML=themeIcon(dark);
   $('#th').setAttribute('aria-label',dark?'Ativar tema claro':'Ativar tema escuro');
   const m=$('#m');
+  const importBusy=imp.mode!==''||!!imp.draft||!!imp.loading;
+  if(importBusy||tab!==0)planOpen=false;
+  document.body.classList.toggle('noplan',tab===0&&!P.length&&!importBusy);
   if(tab===0){
     const activeMeals=P.filter((_,mi)=>!S.moff[mi]).length;
-    m.innerHTML=`<div class="plan-heading"><h2>Plano alimentar</h2><span class="plan-count">${activeMeals} de ${P.length} refeições</span></div><p class="plan-description">Toque nos alimentos para incluir ou remover do ciclo. As opções riscadas ficam fora do planejamento.</p>
-    <section class="card capture-card">${renderImportCard()}</section>
-    <div class="plan-meals">${P.map((x,mi)=>`<section class="card plan-meal"><div class="mh plan-meal-head"><label class="plan-meal-toggle"><input type="checkbox" ${S.moff[mi]?'':'checked'} onchange="tg('moff','${mi}')"> <span class="plan-meal-name">${esc(x.name)}</span></label><span class="plan-time">${esc(x.time)}</span></div>
+    const catColor=c=>c==='prot'||c==='ovo'?'prot':c==='arroz'||c==='mac'?'arroz':c==='feijao'?'feijao':c==='tub'?'tub':'out';
+    const meals=P.map((x,mi)=>{
+      const foods=x.opts.reduce((n,o)=>n+o.comps.reduce((k,c)=>k+c.alts.length,0),0);
+      return `<section class="card plan-meal"><div class="mh plan-meal-head"><label class="plan-meal-toggle"><input type="checkbox" ${S.moff[mi]?'':'checked'} onchange="tg('moff','${mi}')"> <span class="plan-meal-name">${esc(x.name)} <span class="meal-count">${foods} ${foods===1?'alimento':'alimentos'}</span></span></label><span class="plan-time">${esc(x.time)}</span></div>
     ${x.opts.map((o,oi)=>`${o.name?`<label class="oh"><input type="checkbox" ${S.off[mi+'.'+oi]?'':'checked'} onchange="tg('off','${mi}.${oi}')"> ${esc(o.name)}</label>`:''}
-    ${o.comps.map((c,ci)=>`<div class="chips">${c.alts.map((a,ai)=>{const k=`${mi}.${oi}.${ci}.${ai}`,amount=a.g?formatQuantity(a.g,'g'):a.ml?formatQuantity(a.ml,'ml'):formatQuantity(a.n,'un');return `<button class="chip" aria-pressed="${!S.off[k]}" onclick="tg('off','${k}')">${esc(a.name)} · ${amount}</button>`}).join('')}</div>`).join('')}`).join('')}</section>`).join('')}</div>`;
+    ${o.comps.map((c,ci)=>`<div class="chips">${c.alts.map((a,ai)=>{const k=`${mi}.${oi}.${ci}.${ai}`,amount=a.g?formatQuantity(a.g,'g'):a.ml?formatQuantity(a.ml,'ml'):formatQuantity(a.n,'un');return `${ai?'<span class="chip-or">ou</span>':''}<button class="chip food" style="--c:var(--${catColor(a.cat)})" aria-pressed="${!S.off[k]}" onclick="tg('off','${k}')">${esc(a.name)} <small>${amount}</small></button>`}).join('')}</div>`).join('')}`).join('')}</section>`}).join('');
+    if(importBusy)m.innerHTML=`<div class="plan-heading"><h2>Plano alimentar</h2></div><section class="card capture-card">${renderImportCard()}</section>`;
+    else if(!P.length)m.innerHTML=`<div class="intro"><button class="intro-start" type="button" id="plan-start" aria-haspopup="dialog" onclick="openPlanSheet()"><span class="intro-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6l-4 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M12 8.2l.9 1.9 1.9.9-1.9.9-.9 1.9-.9-1.9-1.9-.9 1.9-.9z"/></svg></span><span class="intro-label">Vamos começar?</span></button></div>`;
+    else m.innerHTML=`<div class="plan-heading"><h2>Plano alimentar</h2><span class="plan-count">${activeMeals} de ${P.length} refeições</span></div><p class="plan-description">Toque nos alimentos para incluir ou remover do ciclo. As opções riscadas ficam fora do planejamento.</p>
+    <div class="plan-meals">${meals}</div><div class="plan-actions"><button class="s" type="button" id="plan-start" aria-haspopup="dialog" onclick="openPlanSheet()">Trocar de plano</button></div>`;
+    if(planOpen&&!importBusy){m.insertAdjacentHTML('beforeend',`<div class="sheet-wrap${planJustOpened?' enter':''}" id="plan-sheet"><div class="sheet" role="dialog" aria-modal="true" aria-label="Importar plano alimentar"><div class="sheet-grip" data-drag aria-hidden="true"></div><div class="capture-card">${renderImportCard()}</div></div></div>`);planJustOpened=false}
   }
   if(tab===1){
     const quote=plan().quote;
@@ -507,6 +551,8 @@ function view(){
   if(planError)m.insertAdjacentHTML('afterbegin',`<p class="warn" role="alert">${esc(planError)}</p>`);
   ensureOnlineQuote();
 }
+function openPlanSheet(){planOpen=true;planJustOpened=true;view();setTimeout(()=>$('#plan-sheet .imp-opt')?.focus({preventScroll:true}),280)}
+function closePlanSheet(){const w=$('#plan-sheet');if(!w||w.classList.contains('leave'))return;w.classList.remove('enter');w.classList.add('leave');setTimeout(()=>{planOpen=false;view();$('#plan-start')?.focus({preventScroll:true})},230)}
 function go(i){tab=Math.min(4,Math.max(0,Number(i)||0));screenError='';save();view();$('#m').scrollTop=0}
 const impOptions=()=>({isKnownFood:(catalogSnapshot?.foods||catalogSnapshot?.approved_foods)?.length?name=>matchFoodName(name,(catalogSnapshot.foods||catalogSnapshot.approved_foods).map(f=>({name:f.canonical_name,aliases:(catalogSnapshot.aliases||[]).filter(a=>a.food_id===f.id).map(a=>a.alias)}))).status==='matched':undefined});
 function renderImportCard(){
@@ -847,8 +893,16 @@ async function createAndShareQuote(button){
     if(adminSession)await refreshAdmin();
   });
 }
-Object.assign(window,{setManualPrice,linkRequestAsAlias,S,DEF,save,view,go,doParse,analyzeCapture,loadExampleCapture,tg,setCustomerName,syncCatalog,openAdmin,adminLogin,adminSendPasswordReset,adminSaveRecoveryPassword,adminLogout,saveConfigFromForm,saveFoodFromForm,editAdminFood,cancelFoodEdit,setFoodStatus,deleteFood,saveAliasFromForm,deleteAlias,startPendingFood,startRemoteFoodRequest,createAndShareQuote,showSuccess,importInterpret,importPdf,importChooseSchedule,importPick,importBack,importEdit,importRemove,importMeal,importRemoveMeal,importMealSelect,importMealName,importOptionSelect,importOptionName,importCategory,importDraftResume,importDraftDiscard,importQuick,importPickFood,importDupUse,importDupKeep,importAddManual,importConfirm,importUndo});
+Object.assign(window,{openPlanSheet,closePlanSheet,setManualPrice,linkRequestAsAlias,S,DEF,save,view,go,doParse,analyzeCapture,loadExampleCapture,tg,setCustomerName,syncCatalog,openAdmin,adminLogin,adminSendPasswordReset,adminSaveRecoveryPassword,adminLogout,saveConfigFromForm,saveFoodFromForm,editAdminFood,cancelFoodEdit,setFoodStatus,deleteFood,saveAliasFromForm,deleteAlias,startPendingFood,startRemoteFoodRequest,createAndShareQuote,showSuccess,importInterpret,importPdf,importChooseSchedule,importPick,importBack,importEdit,importRemove,importMeal,importRemoveMeal,importMealSelect,importMealName,importOptionSelect,importOptionName,importCategory,importDraftResume,importDraftDiscard,importQuick,importPickFood,importDupUse,importDupKeep,importAddManual,importConfirm,importUndo});
 $('#m').addEventListener('input',event=>{if(event.target.id==='cycle-budget')setBudget(event.target.value);if(event.target.id==='tx')captureText=event.target.value});
+// folha do plano: fecha tocando fora, com Esc ou arrastando para baixo
+let sheetDrag=null;
+$('#m').addEventListener('click',event=>{if(event.target.id==='plan-sheet')closePlanSheet()});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&planOpen)closePlanSheet()});
+$('#m').addEventListener('pointerdown',event=>{const grip=event.target.closest('#plan-sheet [data-drag]');if(!grip)return;const sheet=grip.closest('.sheet');sheetDrag={sheet,y:event.clientY,t:event.timeStamp,dy:0};sheet.style.transition='none';sheet.setPointerCapture(event.pointerId)});
+$('#m').addEventListener('pointermove',event=>{if(!sheetDrag)return;sheetDrag.dy=Math.max(0,event.clientY-sheetDrag.y);sheetDrag.sheet.style.transform='translateY('+sheetDrag.dy+'px)'});
+const endSheetDrag=event=>{if(!sheetDrag)return;const {sheet,dy,t}=sheetDrag,fast=dy/Math.max(1,event.timeStamp-t)>.6;sheetDrag=null;sheet.style.transition='';if(dy>sheet.offsetHeight*.3||(fast&&dy>24)){sheet.style.setProperty('--from',dy+'px');sheet.style.transform='';closePlanSheet()}else sheet.style.transform=''};
+$('#m').addEventListener('pointerup',endSheetDrag);$('#m').addEventListener('pointercancel',endSheetDrag);
 $('#th').onclick=()=>{const d=document.documentElement,dark=d.dataset.theme==='dark';d.dataset.theme=S.theme=dark?'light':'dark';save();view()};
 $('#sync').onclick=syncCatalog;
 $('#admin').onclick=openAdmin;
