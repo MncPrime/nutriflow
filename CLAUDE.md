@@ -27,8 +27,9 @@ O service worker exige HTTPS ou localhost.
 
 ## Regras de negócio (invioláveis)
 1. O plano do nutricionista é a fonte da verdade. O app nunca cria, troca ou
-   remove alimentos nem altera quantidades por conta própria. O usuário só
-   pode marcar ou desmarcar o que já está no plano.
+   remove alimentos nem altera quantidades por conta própria. Só o usuário muda
+   o plano: marca ou desmarca itens, inclui alimentos por "+ Alimento" (gravados
+   em `S.text`, no fim da refeição) ou remonta e troca o plano pelo importador.
 2. Fatores de cocção (cru = pronto ÷ fator), em `DEFAULT_COOKING_FACTORS`
    (`src/domain/commercial.js`): proteína 0,75 · arroz 2,5 · feijão 2,8 ·
    macarrão 2,2 · tubérculos, legumes e demais itens 1,0.

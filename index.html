@@ -11,9 +11,9 @@
 <link href="./src/style.css" rel="stylesheet">
 <style>
 :root{--bg:#F3F5F1;--card:#FFFFFF;--sunk:#E9EDE6;--ink:#15231C;--mut:#56655D;--line:#D5DDD3;--pri:#0F6B4F;--onpri:#FFFFFF;--acc:#B25E00;--bad:#A8271F;--ok:#0F6B4F;
-  --prot:#B8452E;--arroz:#C28A12;--feijao:#6B4330;--tub:#3F7F45;--out:#5E7286;--r-s:8px;--r-m:14px;--r-l:22px;--r-pill:999px;--scrim:rgb(0 0 0/.45)}
+  --prot:#B8452E;--arroz:#C28A12;--feijao:#6B4330;--tub:#3F7F45;--out:#5E7286;--r-s:8px;--r-m:14px;--r-l:22px;--r-pill:999px;--scrim:rgb(0 0 0/.45);--tray:#15231C}
 :root[data-theme=dark]{--bg:#0F1512;--card:#18211C;--sunk:#111815;--ink:#E9F0EB;--mut:#9BABA2;--line:#2A3731;--pri:#4FC596;--onpri:#06231A;--acc:#F0A63A;--bad:#F08A80;--ok:#4FC596;
-  --prot:#E27A62;--arroz:#E0B24A;--feijao:#C09077;--tub:#7DBE83;--out:#9DB0C2;--scrim:rgb(0 0 0/.6)}
+  --prot:#E27A62;--arroz:#E0B24A;--feijao:#C09077;--tub:#7DBE83;--out:#9DB0C2;--scrim:rgb(0 0 0/.6);--tray:#000000}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
@@ -21,12 +21,12 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-syste
 .topbar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 12px;padding:10px 16px}
 .topbar h1{font-size:20px;font-weight:800;margin:0;letter-spacing:-.03em;white-space:nowrap}
 .topbar h1 span{color:var(--pri)}
-.topbar-actions{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.topbar-actions{display:flex;align-items:center;gap:2px;flex-wrap:nowrap}
 .topbar-actions button{display:grid;place-items:center;width:48px;height:48px;min-width:48px;padding:0;border-radius:50%;border-color:transparent;background:transparent;color:var(--ink);transition:background-color .15s,color .15s,transform .15s}
-.topbar-actions button.s{border-color:transparent}
+.topbar-actions button.s{border-color:transparent;color:var(--ink)}
 .topbar-actions button:hover{background:var(--sunk)}
 .topbar-actions button:active{transform:scale(.94)}
-.topbar-actions .icon{display:block;width:25px;height:25px;flex:none;stroke-width:1.5}
+.topbar-actions .icon{display:block;width:22px;height:22px;flex:none;stroke-width:1.8}
 .icon{display:block;width:20px;height:20px;flex:none}
 .topbar-status{grid-column:1/-1;min-width:0;text-align:right;font-size:12px;color:var(--mut)}
 .topbar-status:empty{display:none}
@@ -35,7 +35,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-syste
 .saving-icon{width:18px;height:18px;animation:save-spin .9s linear infinite}
 @keyframes save-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.saving-icon{animation:none}}
-main{flex:1;overflow-y:auto;padding:16px;max-width:720px;width:100%;margin:0 auto}
+main{--mp:16px;flex:1;overflow-y:auto;padding:16px;max-width:720px;width:100%;margin:0 auto}
 /* navegação: as quatro etapas são uma sequência */
 nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--card);padding-bottom:env(safe-area-inset-bottom,0px)}
 nav button{display:grid;justify-items:center;gap:2px;min-height:60px;padding:8px 4px;border:0;background:none;color:var(--mut);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
@@ -171,7 +171,7 @@ button[aria-disabled=true]{opacity:.55}
 .quote-status{color:var(--mut);font-size:14px}
 .quote-pending{display:block;color:var(--bad);font-size:12px}
 .quote-breakdown{display:grid;gap:8px}.quote-breakdown div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:4px 0}.quote-breakdown span{color:var(--mut)}
-@media(max-width:420px){main{padding:14px}.plan-meal{padding:14px}.plan-heading h2,#m>h2{font-size:24px}.plan-meal-name{font-size:16px}.chip{font-size:12px;padding:8px 10px}}
+@media(max-width:420px){main{--mp:14px;padding:14px}.plan-meal{padding:14px}.plan-heading h2,#m>h2{font-size:24px}.plan-meal-name{font-size:16px}.chip{font-size:12px;padding:8px 10px}}
 @media(max-width:360px){.topbar{padding-inline:12px;gap:8px}.topbar-actions{gap:0}.topbar-actions button{width:44px;height:44px;min-width:44px}.topbar h1{font-size:21px}}
 /* plano: etiquetas por categoria, abertura e folha */
 .chip.food{display:inline-flex;align-items:center;gap:8px;padding:0 14px 0 10px;border:1.5px solid var(--line);background:var(--card);font-size:15px;text-align:left}
@@ -202,6 +202,87 @@ button[aria-disabled=true]{opacity:.55}
 @keyframes scrim-in{from{background:transparent}}
 @keyframes sheet-up{from{transform:translateY(100%)}}
 @keyframes sheet-down{from{transform:translateY(var(--from,0px))}to{transform:translateY(100%)}}
+/* plano: incluir alimentos em lote */
+.add-food{display:inline-flex;align-items:center;min-height:44px;padding:0 16px 0 14px;border:1.5px dashed var(--line);border-radius:var(--r-pill);background:transparent;color:var(--pri);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.add-food:hover,.add-more:hover{border-color:var(--pri)}
+.plan-actions{grid-template-columns:1fr 1fr;gap:10px}
+button.s.quiet{border-color:var(--line);color:var(--mut)}
+.sheet-head{display:grid;justify-items:center;margin-bottom:14px;text-align:center;touch-action:none}
+.sheet-head h3{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:19px}
+.sheet-head p{margin:2px 0 0;color:var(--mut);font-size:14px}
+.sheet-count{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:var(--r-pill);background:var(--pri);color:var(--onpri);font-size:13px;font-weight:700}
+.add-form{display:grid;gap:12px}
+.add-rows{display:grid;gap:10px}
+.add-row{display:grid;grid-template-columns:1fr 1fr 44px;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.add-row [data-add=nome]{grid-column:1/-1}
+.add-row input,.add-row select{width:100%;min-width:0;min-height:48px;padding:0 12px;border:1.5px solid var(--line);border-radius:var(--r-m);background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+.row-x{width:44px;height:48px;padding:0;border:0;border-radius:var(--r-m);background:transparent;color:var(--mut);font:inherit;font-size:22px;line-height:1;cursor:pointer}
+.row-x:hover{background:var(--sunk);color:var(--bad)}
+.add-row:only-child{grid-template-columns:1fr 1fr}
+.add-row:only-child .row-x{display:none}
+.add-more{min-height:48px;border:1.5px dashed var(--line);border-radius:var(--r-pill);background:transparent;color:var(--pri);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+@media(min-width:560px){.add-row{grid-template-columns:minmax(0,1fr) 88px 96px 44px;padding-bottom:0;border-bottom:0}.add-row [data-add=nome]{grid-column:auto}.add-row:only-child{grid-template-columns:minmax(0,1fr) 88px 96px}}
+/* ciclo */
+.cycle-card{padding:18px 16px}
+.cycle-card h3{margin:0;font-size:17px}
+.cycle-card .hint{margin:4px 0 0;color:var(--mut);font-size:14px}
+.cycle-card .seg,.cycle-card input{margin-top:12px}
+.cycle-card .seg-preference{grid-template-columns:1fr 1fr}
+/* marmitas: bandejas com espaço proporcional ao peso */
+.tray-card{padding:18px 16px}
+.tray-block+.tray-block{margin-top:22px}
+.tray-meta{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
+.tray-meta b{font-size:17px}
+.tray-meta span{color:var(--mut);font-size:14px}
+.tray-meta .count{margin-left:auto;color:var(--ink);font-size:22px;font-weight:800;letter-spacing:-.03em}
+.tray{display:flex;flex-wrap:wrap;gap:5px;padding:5px;border-radius:var(--r-l);background:var(--tray)}
+.comp{flex:var(--g) 1 104px;min-width:0;min-height:112px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:12px;border-radius:17px;border-bottom:4px solid var(--c);background:color-mix(in srgb,var(--c) 22%,var(--card))}
+.comp b{font-size:15px;line-height:1.2;overflow-wrap:anywhere}
+.comp .g{font-size:20px;font-weight:800;letter-spacing:-.03em}
+.comp .raw{display:block;color:var(--mut);font-size:12px;font-weight:500;letter-spacing:0}
+.tray-text{margin:0;color:var(--mut)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:18px;color:var(--mut);font-size:13px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:3px;background:var(--c)}
+.other-meals h3{margin:0;font-size:17px}
+.other-meals .sec{margin:16px 0 4px;font-size:15px}
+.other-meals .sec span{color:var(--mut);font-weight:400}
+.other-row{display:grid;grid-template-columns:44px minmax(0,1fr);padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.only-mobile{width:100%}
+.link-btn{min-height:44px;padding:0 4px;border:0;background:none;color:var(--pri);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* compras: total em destaque, divisão do custo, lista e botão fixo */
+.shop{display:grid}
+.shop-total{padding:20px}
+.total{display:grid;gap:2px}
+.total small{color:var(--mut);font-size:14px}
+.total strong{font-size:40px;font-weight:800;letter-spacing:-.045em;line-height:1.05}
+.total-row{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;font-size:14px;color:var(--mut)}
+.total-row b{display:block;color:var(--ink);font-size:17px}
+.split{display:flex;gap:2px;height:14px;margin:18px 0 10px;border-radius:var(--r-pill);overflow:hidden}
+.split i{flex:var(--v) 1 0;min-width:4px;background:var(--c)}
+.split-list{display:grid;margin-top:8px;font-size:15px}
+.split-list div{display:flex;align-items:center;gap:10px;min-height:36px}
+.split-list div::before{content:"";flex:none;box-sizing:border-box;width:10px;height:10px;border-radius:3px;background:var(--c)}
+.split-list .split-plain::before{background:transparent;border:1.5px solid var(--line)}
+.split-list span{margin-left:auto;font-weight:600;white-space:nowrap}
+.terms{margin:14px 0 0;padding:12px 14px;border-radius:var(--r-m);background:var(--sunk);font-size:14px}
+.shop-total .quote-status{margin:12px 0 0}
+.shop-total .budget-status{margin-top:14px}
+.shop-send{display:none;gap:10px;margin-top:16px}
+.shop-link{display:grid;place-items:center;min-height:48px;padding:0 20px;border:1.5px solid var(--pri);border-radius:var(--r-pill);color:var(--pri);font-weight:700;text-align:center;text-decoration:none}
+.shop-list{padding:6px 16px}
+.shop-list .sec{margin:16px 0 2px;color:var(--mut);font-size:14px}
+.shop-list .sec+.ln{border-top:0}
+.shop-list .ln{gap:12px;padding:14px 0}
+.shop-list .ln>div:first-child{font-weight:600}
+.shop-list .ln small{font-weight:400}
+.cta-bar{position:sticky;bottom:calc(-1*var(--mp));z-index:5;display:flex;align-items:center;gap:14px;margin:14px calc(-1*var(--mp)) calc(-1*var(--mp));padding:10px var(--mp);background:var(--card);border-top:1px solid var(--line)}
+.cta-total{display:grid;line-height:1.15}
+.cta-total small{color:var(--mut);font-size:12px}
+.cta-total b{font-size:20px;font-weight:800;letter-spacing:-.03em;white-space:nowrap}
+.cta-bar .p,.cta-bar .shop-link{flex:1;min-width:0}
+.cta-bar .shop-link{background:var(--pri);color:var(--onpri)}
+.shop-send.saved{display:grid}
+.shop-send.saved .shop-link{display:none}
 /* desktop: trilho de etapas à esquerda, conteúdo ao lado */
 @media(min-width:960px){
   body{display:grid;grid-template-columns:232px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
@@ -211,6 +292,13 @@ button[aria-disabled=true]{opacity:.55}
   nav button[aria-current=true]{background:var(--card);color:var(--ink)}
   main{grid-row:2;grid-column:2;max-width:none;margin:0;padding:8px 28px 40px}
   main>*:not(.sheet-wrap){max-width:760px}
+  main>.shop{max-width:1180px;grid-template-columns:minmax(0,1fr) 380px;gap:24px;align-items:start}
+  .shop-side{grid-column:2;grid-row:1;position:sticky;top:0}
+  .shop-main{grid-column:1;grid-row:1}
+  .shop-send,.shop-send.saved{display:grid}
+  .shop-send.saved .shop-link{display:grid}
+  .cta-bar,.only-mobile{display:none}
+  .tray{flex-wrap:nowrap}.comp{flex-basis:72px;padding:12px 10px}
   #m>h2,.plan-heading h2{font-size:34px}
   body.noplan nav{display:none}
   body.noplan main{grid-column:1/-1}
@@ -225,19 +313,17 @@ button[aria-disabled=true]{opacity:.55}
 <header class="topbar">
   <h1 class="font-bold">Nutri<span>Flow</span></h1>
   <div class="topbar-actions">
-    <button class="s" id="sync" aria-label="Sincronizar catálogo" title="Sincronizar catálogo"></button>
-    <button class="s" id="admin" aria-label="Área do administrador" title="Área do administrador"></button>
     <button class="s" id="th" aria-label="Alternar tema"></button>
+    <button class="s" id="admin" aria-label="Área do fornecedor" title="Área do fornecedor"></button>
   </div>
   <span class="topbar-status" id="net" role="status" aria-live="polite"></span>
 </header>
 <main id="m"></main>
 <nav id="nav"></nav>
 <script type="module">
-import adminIcon from './src/vendor/heroicons/24/outline/cog-6-tooth.svg?raw';
+import adminIcon from './src/vendor/heroicons/24/outline/user.svg?raw';
 import checkCircleIcon from './src/vendor/heroicons/24/outline/check-circle.svg?raw';
 import moonIcon from './src/vendor/heroicons/24/outline/moon.svg?raw';
-import syncIcon from './src/vendor/heroicons/24/outline/arrow-path.svg?raw';
 import sunIcon from './src/vendor/heroicons/24/outline/sun.svg?raw';
 import {
   calculateCommercialQuote,
@@ -332,6 +418,9 @@ import { foodKey as sanitizeFoodName, matchFoodName, findDuplicateFood } from '.
 let S;try{S=JSON.parse(localStorage.getItem('nf2')||'null')}catch(e){}
 S=Object.assign({text:'',days:14,mode:'var',budget:0,tab:0,theme:'',off:{},moff:{},prices:{},customerName:''},S||{});delete S.priceOverrides;
 let tab=Number.isInteger(S.tab)&&S.tab>=0&&S.tab<=4?S.tab:0,P,catalogSnapshot=null,adminSession=null,adminData=null,adminFoodEdit=null,newFoodDraft=null,adminAuthMode='login',adminAuthMessage='',successMessage='',successTimer=0,planError='',screenError='',isSyncing=false,quoteHistory=[],adminPending=[],lastQuoteLink='',liveQuote=null,liveQuoteKey='',quoteRequestInFlight='',quoteErrorKey='',offlineSnapshot=null,offlineSnapshotKey='',offlineLookupKey='',adminRequests=[],captureText=S.text,imp=createSession(),foodSuggestions=[],planOpen=false,planJustOpened=false;
+const catColor=c=>c==='prot'||c==='ovo'?'prot':c==='arroz'||c==='mac'?'arroz':c==='feijao'?'feijao':c==='tub'?'tub':'out';
+let addMeal=-1,addRows=[],addError='',addJustOpened=false;
+const newAddRow=()=>({nome:'',qtd:'',un:'g'});
 const savingActions=new Set();
 S.tab=tab;
 function quoteKeyForState(state=S){return JSON.stringify({text:state.text,days:state.days,mode:state.mode,off:state.off,moff:state.moff})}
@@ -362,7 +451,6 @@ const fmtMoney=(value,currency=catalogSnapshot?.config?.currency||'BRL')=>new In
 const hasPrice=value=>value!==undefined&&value!==null&&value!==''&&Number.isFinite(Number(value));
 const inlineIcon=svg=>svg.replace('<svg ','<svg class="icon" ');
 const themeIcon=dark=>inlineIcon(dark?sunIcon:moonIcon);
-$('#sync').innerHTML=inlineIcon(syncIcon);
 $('#admin').innerHTML=inlineIcon(adminIcon);
 function parsePlan(t){return parsePlanText(t,cat).meals}
 const sector=it=>it.cat==='supl'?'Suplementos':it.cat==='prot'?'Açougue':it.cat==='ovo'||/queijo|mussarela|iogurte|leite/i.test(it.name)?'Laticínios e ovos':/p[aã]o/i.test(it.name)?'Padaria':it.cat==='tub'||/banana|ma[cç][aã]|pera|manga|mam[aã]o|abacaxi|tangerina|laranja|lim[aã]o|kiwi|cenoura|beterraba|vagem|br[oó]colis|couve|chuchu|abobrinha|tomate|pepino/i.test(it.name)?'Hortifrúti':'Mercearia';
@@ -488,21 +576,22 @@ function view(){
   $('#th').setAttribute('aria-label',dark?'Ativar tema claro':'Ativar tema escuro');
   const m=$('#m');
   const importBusy=imp.mode!==''||!!imp.draft||!!imp.loading;
-  if(importBusy||tab!==0)planOpen=false;
+  if(importBusy||tab!==0){planOpen=false;addMeal=-1}
   document.body.classList.toggle('noplan',tab===0&&!P.length&&!importBusy);
   if(tab===0){
     const activeMeals=P.filter((_,mi)=>!S.moff[mi]).length;
-    const catColor=c=>c==='prot'||c==='ovo'?'prot':c==='arroz'||c==='mac'?'arroz':c==='feijao'?'feijao':c==='tub'?'tub':'out';
     const meals=P.map((x,mi)=>{
       const foods=x.opts.reduce((n,o)=>n+o.comps.reduce((k,c)=>k+c.alts.length,0),0);
       return `<section class="card plan-meal"><div class="mh plan-meal-head"><label class="plan-meal-toggle"><input type="checkbox" ${S.moff[mi]?'':'checked'} onchange="tg('moff','${mi}')"> <span class="plan-meal-name">${esc(x.name)} <span class="meal-count">${foods} ${foods===1?'alimento':'alimentos'}</span></span></label><span class="plan-time">${esc(x.time)}</span></div>
+    <div class="chips"><button class="add-food" type="button" aria-haspopup="dialog" onclick="openAddSheet(${mi})">+ Alimento</button></div>
     ${x.opts.map((o,oi)=>`${o.name?`<label class="oh"><input type="checkbox" ${S.off[mi+'.'+oi]?'':'checked'} onchange="tg('off','${mi}.${oi}')"> ${esc(o.name)}</label>`:''}
     ${o.comps.map((c,ci)=>`<div class="chips">${c.alts.map((a,ai)=>{const k=`${mi}.${oi}.${ci}.${ai}`,amount=a.g?formatQuantity(a.g,'g'):a.ml?formatQuantity(a.ml,'ml'):formatQuantity(a.n,'un');return `${ai?'<span class="chip-or">ou</span>':''}<button class="chip food" style="--c:var(--${catColor(a.cat)})" aria-pressed="${!S.off[k]}" onclick="tg('off','${k}')">${esc(a.name)} <small>${amount}</small></button>`}).join('')}</div>`).join('')}`).join('')}</section>`}).join('');
-    if(importBusy)m.innerHTML=`<div class="plan-heading"><h2>Plano alimentar</h2></div><section class="card capture-card">${renderImportCard()}</section>`;
+    if(importBusy)m.innerHTML=`<div class="plan-heading"><h2>Seu plano alimentar</h2></div><section class="card capture-card">${renderImportCard()}</section>`;
     else if(!P.length)m.innerHTML=`<div class="intro"><button class="intro-start" type="button" id="plan-start" aria-haspopup="dialog" onclick="openPlanSheet()"><span class="intro-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6l-4 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M12 8.2l.9 1.9 1.9.9-1.9.9-.9 1.9-.9-1.9-1.9-.9 1.9-.9z"/></svg></span><span class="intro-label">Vamos começar?</span></button></div>`;
-    else m.innerHTML=`<div class="plan-heading"><h2>Plano alimentar</h2><span class="plan-count">${activeMeals} de ${P.length} refeições</span></div><p class="plan-description">Toque nos alimentos para incluir ou remover do ciclo. As opções riscadas ficam fora do planejamento.</p>
-    <div class="plan-meals">${meals}</div><div class="plan-actions"><button class="s" type="button" id="plan-start" aria-haspopup="dialog" onclick="openPlanSheet()">Trocar de plano</button></div>`;
-    if(planOpen&&!importBusy){m.insertAdjacentHTML('beforeend',`<div class="sheet-wrap${planJustOpened?' enter':''}" id="plan-sheet"><div class="sheet" role="dialog" aria-modal="true" aria-label="Importar plano alimentar"><div class="sheet-grip" data-drag aria-hidden="true"></div><div class="capture-card">${renderImportCard()}</div></div></div>`);planJustOpened=false}
+    else m.innerHTML=`<div class="plan-heading"><h2>Seu plano alimentar</h2><span class="plan-count">${activeMeals} de ${P.length} refeições</span></div><p class="plan-description">Toque num alimento para tirar ou devolver ao ciclo. Use + Alimento para incluir um item na refeição.</p>
+    <div class="plan-meals">${meals}</div><div class="plan-actions"><button class="s" type="button" id="plan-start" aria-haspopup="dialog" onclick="openPlanSheet()">Trocar de plano</button><button class="s quiet" type="button" onclick="removePlan()">Remover plano</button></div>`;
+    if(addMeal>=0&&P[addMeal]&&!importBusy){m.insertAdjacentHTML('beforeend',addSheetHtml());addJustOpened=false}
+    else if(planOpen&&!importBusy){m.insertAdjacentHTML('beforeend',`<div class="sheet-wrap${planJustOpened?' enter':''}" id="plan-sheet"><div class="sheet" role="dialog" aria-modal="true" aria-label="Importar plano alimentar"><div class="sheet-grip" data-drag aria-hidden="true"></div><div class="capture-card">${renderImportCard()}</div></div></div>`);planJustOpened=false}
   }
   if(tab===1){
     const quote=plan().quote;
@@ -510,40 +599,109 @@ function view(){
     const budgetStatus=budget>0&&quote.finalPrice!=null
       ?`<p class="budget-status ${quote.finalPrice<=budget?'good':'warn'}" role="status">${quote.finalPrice<=budget?'Dentro':'Acima'} do orçamento em ${fmtMoney(quote.finalPrice,quote.currency)} (limite ${fmtMoney(budget,quote.currency)}).</p>`
       :'';
-    m.innerHTML=`<h2>Ciclo</h2><p class="h">Quantos dias de marmitas você vai cozinhar.</p>
-    <div class="cycle-options">
-      <div class="seg" role="group" aria-label="Dias">${[7,14,21,28].map(n=>`<button aria-pressed="${S.days===n}" onclick="S.days=${n};save();view()">${n} dias</button>`).join('')}</div>
-      <div class="seg seg-preference" role="group" aria-label="Preferência"><button aria-pressed="${S.mode==='eco'}" onclick="S.mode='eco';save();view()">Economizar</button><button aria-pressed="${S.mode!=='eco'}" onclick="S.mode='var';save();view()">Variar mais</button></div>
-    </div>
-    <div class="card cycle-budget"><label>Orçamento do ciclo (opcional)<input id="cycle-budget" type="number" min="0" step="0.01" inputmode="decimal" value="${budget||''}" placeholder="Ex.: 500,00"></label>${budgetStatus}</div>`;
+    m.innerHTML=`<h2>Tamanho do ciclo</h2><p class="h">Para quantos dias você vai cozinhar de uma vez.</p>
+    <section class="card cycle-card"><h3>Dias de marmita</h3>
+      <div class="seg" role="group" aria-label="Dias">${[7,14,21,28].map(n=>`<button aria-pressed="${S.days===n}" aria-label="${n} dias" onclick="S.days=${n};save();view()">${n}</button>`).join('')}</div></section>
+    <section class="card cycle-card"><h3>Quando houver substituição</h3><p class="hint">Vale para alimentos com “ou” no plano.</p>
+      <div class="seg seg-preference" role="group" aria-label="Preferência"><button aria-pressed="${S.mode==='eco'}" onclick="S.mode='eco';save();view()">Gastar menos</button><button aria-pressed="${S.mode!=='eco'}" onclick="S.mode='var';save();view()">Variar mais</button></div></section>
+    <section class="card cycle-card"><h3><label for="cycle-budget">Teto de gasto</label></h3><p class="hint">Opcional. Avisamos se o ciclo passar desse valor.</p>
+      <input id="cycle-budget" type="number" min="0" step="0.01" inputmode="decimal" value="${budget||''}" placeholder="Ex.: 500,00">${budgetStatus}</section>`;
   }
   if(tab===2){
     const quote=plan().quote;
-    m.innerHTML=!quote.meals.length?'<div class="empty">Marque refeições na aba Plano.</div>':`<h2>Cardápio do ciclo</h2><p class="h">${quote.marmitaCount} marmitas em ${S.days} dias</p>${quote.meals.map(meal=>`<div class="sec">${esc(meal.name)} ${esc(meal.time)}${meal.isMarmita?' · marmitas':''}</div>${meal.selections.map(([selection,count])=>`<div class="card"><span class="big">${count}×</span> ${esc(selection)}</div>`).join('')}`).join('')}`;
+    const foodNames=new Map(),catalogFoods=catalogSnapshot?.foods||catalogSnapshot?.approved_foods||[];
+    for(const food of catalogFoods)foodNames.set(sanitizeFoodName(food.canonical_name),sanitizeFoodName(food.canonical_name));
+    for(const alias of catalogSnapshot?.aliases||[]){const food=catalogFoods.find(entry=>entry.id===alias.food_id);if(food)foodNames.set(sanitizeFoodName(alias.alias),sanitizeFoodName(food.canonical_name))}
+    // peso cru da porção: mesma proporção cru/pronto que a lista de compras usa para o alimento
+    const rawOf=alt=>{
+      if(!alt.g)return null;
+      const key=sanitizeFoodName(alt.name),name=foodNames.get(key)??key;
+      const line=quote.lines.find(entry=>entry.baseUnit==='g'&&sanitizeFoodName(entry.name)===name);
+      return line&&line.prescribedAmount>0&&line.rawAmount>0?alt.g*line.rawAmount/line.prescribedAmount:null;
+    };
+    const planMeals=P.map((meal,mi)=>({meal,mi})).filter(({meal,mi})=>!S.moff[mi]&&meal.opts.some((_,oi)=>!S.off[mi+'.'+oi]));
+    const partsOf=(entry,selection)=>{
+      if(!entry)return null;
+      for(const [oi,option] of entry.meal.opts.entries()){
+        if(S.off[entry.mi+'.'+oi])continue;
+        const prefix=option.name?option.name+': ':'';
+        if(!selection.startsWith(prefix))continue;
+        const names=selection.slice(prefix.length).split(' + '),found=[];
+        let from=0;
+        for(const name of names){
+          let hit=null;
+          for(let ci=from;ci<option.comps.length&&!hit;ci++){const alt=option.comps[ci].alts.find(a=>a.name===name);if(alt){hit=alt;from=ci+1}}
+          if(!hit)break;
+          found.push(hit);
+        }
+        if(found.length===names.length)return found;
+      }
+      return null;
+    };
+    const amountOf=alt=>alt.g?formatQuantity(alt.g,'g'):alt.ml?formatQuantity(alt.ml,'ml'):formatQuantity(alt.n,'un');
+    const used=new Set();
+    const tray=(meal,entry,[selection,count])=>{
+      const parts=partsOf(entry,selection);
+      if(!parts)return `<div class="tray-block"><div class="tray-meta"><b>${esc(meal.name)}</b><span>${esc(meal.time)}</span><span class="count">${count}×</span></div><p class="tray-text">${esc(selection)}</p></div>`;
+      return `<div class="tray-block"><div class="tray-meta"><b>${esc(meal.name)}</b><span>${esc(meal.time)}</span><span class="count">${count}×</span></div>
+      <div class="tray" role="img" aria-label="${esc(`Marmita de ${meal.name}: ${parts.map(alt=>`${alt.name} ${amountOf(alt)}`).join(', ')}`)}">${parts.map(alt=>{const raw=rawOf(alt),color=catColor(alt.cat);used.add(color);return `<div class="comp" style="--g:${alt.g||alt.ml||80};--c:var(--${color})"><b>${esc(alt.name)}</b><span class="g">${amountOf(alt)}${raw==null?'':`<span class="raw">${formatQuantity(Math.round(raw),'g')} cru</span>`}</span></div>`}).join('')}</div></div>`;
+    };
+    const aligned=planMeals.length===quote.meals.length&&quote.meals.every((meal,i)=>meal.name===planMeals[i].meal.name);
+    const marmitas=quote.meals.map((meal,i)=>({meal,entry:aligned?planMeals[i]:null})).filter(({meal})=>meal.isMarmita);
+    const others=quote.meals.filter(meal=>!meal.isMarmita);
+    const trays=marmitas.map(({meal,entry})=>meal.selections.map(selection=>tray(meal,entry,selection)).join('')).join('');
+    const legendNames={prot:'Proteína',arroz:'Arroz e massa',feijao:'Feijão',tub:'Legumes e tubérculos',out:'Outros'};
+    const legend=used.size?`<div class="legend">${Object.keys(legendNames).filter(color=>used.has(color)).map(color=>`<span style="--c:var(--${color})">${legendNames[color]}</span>`).join('')}</div>`:'';
+    m.innerHTML=!quote.meals.length?'<h2>Marmitas</h2><div class="empty">Marque refeições na etapa Plano.</div>':`<h2>${quote.marmitaCount?`${quote.marmitaCount} ${quote.marmitaCount===1?'marmita':'marmitas'} para ${S.days} dias`:'Cardápio do ciclo'}</h2><p class="h">${quote.marmitaCount?'Cada bandeja mostra o que vai dentro, com o peso pronto do plano e o peso cru para a compra.':`Consumo de cada refeição em ${S.days} dias.`}</p>
+    ${trays?`<section class="card tray-card">${trays}${legend}</section>`:''}
+    ${others.length?`<section class="card other-meals"><h3>Outras refeições do ciclo</h3>${others.map(meal=>`<div class="sec">${esc(meal.name)} <span>${esc(meal.time)}</span></div>${meal.selections.map(([selection,count])=>`<div class="other-row"><b>${count}×</b><span>${esc(selection)}</span></div>`).join('')}`).join('')}</section>`:''}
+    <button class="p only-mobile" type="button" onclick="go(3)">Ver compras e orçamento</button>`;
   }
   if(tab===3){
     const quote=plan().quote,sections={};
+    const money=value=>fmtMoney(value,quote.currency);
     const budget=Number(S.budget)||0;
     const budgetStatus=budget>0&&quote.finalPrice!=null
-      ?`<p class="budget-status ${quote.finalPrice<=budget?'good':'warn'}" role="status">${quote.finalPrice<=budget?'Dentro':'Orçamento excedido'} do orçamento: ${fmtMoney(quote.finalPrice,quote.currency)} de ${fmtMoney(budget,quote.currency)}.</p>`
+      ?`<p class="budget-status ${quote.finalPrice<=budget?'good':'warn'}" role="status">${quote.finalPrice<=budget?'Dentro':'Orçamento excedido'} do orçamento: ${money(quote.finalPrice)} de ${money(budget)}.</p>`
       :'';
     const estimate=calculatePersonalEstimate(quote.lines,S.prices,S.days);
     const expired=isQuoteExpired(quote);
+    const termsText=`${quote.validUntil?`Válido até ${new Date(quote.validUntil).toLocaleDateString('pt-BR')}. `:''}${quote.depositAmount?`Sinal de ${money(quote.depositAmount)} por Pix depois que o fornecedor confirmar o pedido.`:''}`;
     const terms=quote.finalPrice==null?'':expired
       ?'<p class="warn quote-status" role="alert">Este orçamento venceu. Conecte-se e recalcule para ver o preço atual.</p>'
-      :`<p class="quote-status">${quote.validUntil?`Válido até ${new Date(quote.validUntil).toLocaleDateString('pt-BR')}. `:''}${quote.depositAmount?`Sinal de ${fmtMoney(quote.depositAmount,quote.currency)} por Pix depois que o fornecedor confirmar o pedido.`:''}</p>`;
+      :termsText?`<p class="terms">${termsText}</p>`:'';
     const estimateCard=myEstimateCard(quote,estimate);
     quote.lines.forEach(line=>(sections[sector({name:line.name,cat:line.category})]=sections[sector({name:line.name,cat:line.category})]||[]).push(line));
     const pending=quote.pendingFoods.length?`<p class="warn quote-status" role="status">Orçamento provisório: ${quote.pendingFoods.length} alimento(s) precisam de validação do administrador.</p>`:'';
     const errors=quote.configError?`<p class="warn" role="alert">${esc(quote.configError)}</p>`:'';
+    const parts=[
+      [`Alimentos${quote.foodCost==null?' (parcial conhecido)':''}`,quote.knownFoodCost,'pri',true],
+      ['Confecção',quote.productionCost,'arroz',true],
+      ['Margem de segurança',quote.safetyAmount,'feijao',!!quote.safetyAmount],
+      ['Markup',quote.markupAmount,'out',true],
+      ['Taxa do app',quote.appFeeAmount,'prot',true]
+    ].filter(part=>part[3]);
+    const bar=parts.filter(part=>part[1]>0).map(part=>`<i style="--v:${Number(part[1])};--c:var(--${part[2]})"></i>`).join('');
     const breakdown=!quote.configSnapshot?.show_food_prices
       ?'<p class="quote-status">O detalhamento interno de custos não é exibido.</p>'
       :quote.configError
       ?'<p class="quote-status">Um novo orçamento precisa de conexão para calcular valores. Quantidades continuam disponíveis.</p>'
-      :`<div class="card quote-breakdown"><div><span>Custo dos alimentos${quote.foodCost==null?' (parcial conhecido)':''}</span><b>${fmtMoney(quote.knownFoodCost,quote.currency)}</b></div><div><span>Confecção</span><b>${fmtMoney(quote.productionCost,quote.currency)}</b></div>${quote.safetyAmount?`<div><span>Margem de segurança</span><b>${fmtMoney(quote.safetyAmount,quote.currency)}</b></div>`:''}<div><span>Markup</span><b>${quote.markupAmount==null?'A confirmar':fmtMoney(quote.markupAmount,quote.currency)}</b></div><div><span>Taxa do app</span><b>${quote.appFeeAmount==null?'A confirmar':fmtMoney(quote.appFeeAmount,quote.currency)}</b></div><div><span>Entrega</span><b>A combinar</b></div></div>`;
-    m.innerHTML=!quote.lines.length?`<h2>Compras e orçamento</h2>${errors}<div class="empty">Marque refeições na aba Plano ou sincronize o catálogo.</div>`:`<h2>Compras e orçamento</h2>${errors}${pending}<div class="card kpi"><div><small>Orçamento do ciclo</small><b>${quote.finalPrice==null?'A confirmar':fmtMoney(quote.finalPrice,quote.currency)}</b></div><div><small>Por marmita</small><b>${quote.unitPrice==null?'A confirmar':fmtMoney(quote.unitPrice,quote.currency)}</b></div><div><small>Itens</small><b>${quote.lines.length}</b></div></div>${budgetStatus}${terms}${breakdown}${estimateCard}<p class="quote-status">${quote.offline&&quote.syncedAt?`Orçamento gerado offline em ${new Date(quote.syncedAt).toLocaleString('pt-BR')} — sujeito à confirmação de disponibilidade.`:quote.status==='ready'?'Orçamento calculado com o catálogo aprovado.':'Os valores dependem da validação do catálogo.'}</p>
-    ${Object.keys(sections).sort().map(section=>`<div class="sec">${esc(section)}</div>${sections[section].map(line=>`<div class="ln"><div>${esc(line.name)}<small>${line.unitMismatch?'Unidade incompatível com o catálogo':line.pending?'Aguardando aprovação ou preço do administrador':line.category==='out'||line.category==='supl'||line.category==='ovo'?'Necessário '+formatQuantity(line.rawAmount,line.baseUnit==='unit'?'un':line.baseUnit):'Prescrito '+formatQuantity(line.prescribedAmount,line.baseUnit==='unit'?'un':line.baseUnit)+' → cru '+formatQuantity(line.rawAmount,line.baseUnit==='unit'?'un':line.baseUnit)}</small>${line.pending?'<small class="quote-pending">Pendente de validação</small>':''}</div><div><b>${line.purchaseAmount!=null?formatQuantity(line.purchaseAmount,line.unitLabel):line.unitMismatch?'A confirmar':formatQuantity(line.rawAmount,line.baseUnit==='unit'?'un':line.baseUnit)}</b>${line.showUnitPrice&&line.unitPrice!=null?`<small>${fmtMoney(line.unitPrice)}/${esc(line.unitLabel)}</small>`:''}${line.showUnitPrice&&line.purchaseCost!=null?`<small>Compra: ${fmtMoney(line.purchaseCost)}</small>`:''}${myPriceField(line,estimate)}</div></div>`).join('')}`).join('')}
-    ${quote.lines.length&&quote.marmitaCount&&!expired?`<button class="p" onclick="createAndShareQuote(this)">${quote.status==='ready'?'Salvar orçamento e preparar WhatsApp':quote.pendingFoods.length?'Salvar solicitação para validação':'Salvar orçamento provisório'}</button>`:''}${lastQuoteLink&&!expired?`<p><a class="s" href="${lastQuoteLink}" target="_blank" rel="noopener">Abrir orçamento no WhatsApp</a></p>`:''}${quote.offline&&quote.syncedAt?`<p class="net">Catálogo sincronizado em ${new Date(quote.syncedAt).toLocaleString('pt-BR')}.</p>`:''}`;
+      :`${bar?`<div class="split" aria-hidden="true">${bar}</div>`:''}<div class="split-list">${parts.map(part=>`<div style="--c:var(--${part[2]})">${part[0]}<span>${part[1]==null?'A confirmar':money(part[1])}</span></div>`).join('')}<div class="split-plain">Entrega<span>A combinar</span></div></div>`;
+    const canSend=quote.lines.length&&quote.marmitaCount&&!expired;
+    const sendLabel=quote.status==='ready'?'Salvar orçamento e preparar WhatsApp':quote.pendingFoods.length?'Salvar solicitação para validação':'Salvar orçamento provisório';
+    const sendButton=canSend?`<button class="p" type="button" onclick="createAndShareQuote(this)">${sendLabel}</button>`:'';
+    const barButton=canSend?`<button class="p" type="button" onclick="createAndShareQuote(this)">${quote.status==='ready'?'Salvar orçamento':quote.pendingFoods.length?'Salvar solicitação':'Salvar provisório'}</button>`:'';
+    const whatsLink=lastQuoteLink&&!expired?`<a class="s shop-link" href="${lastQuoteLink}" target="_blank" rel="noopener">Abrir orçamento no WhatsApp</a>`:'';
+    const totalText=quote.finalPrice==null?'A confirmar':money(quote.finalPrice);
+    const unit=line=>line.baseUnit==='unit'?'un':line.baseUnit;
+    const list=Object.keys(sections).sort().map(section=>`<div class="sec">${esc(section)}</div>${sections[section].map(line=>`<div class="ln"><div>${esc(line.name)}<small>${line.unitMismatch?'Unidade incompatível com o catálogo':line.pending?'Aguardando aprovação ou preço do administrador':line.category==='out'||line.category==='supl'||line.category==='ovo'?'Necessário '+formatQuantity(line.rawAmount,unit(line)):'Prescrito '+formatQuantity(line.prescribedAmount,unit(line))+' → cru '+formatQuantity(line.rawAmount,unit(line))}</small>${line.pending?'<small class="quote-pending">Pendente de validação</small>':''}</div><div><b>${line.purchaseAmount!=null?formatQuantity(line.purchaseAmount,line.unitLabel):line.unitMismatch?'A confirmar':formatQuantity(line.rawAmount,unit(line))}</b>${line.showUnitPrice&&line.unitPrice!=null?`<small>${fmtMoney(line.unitPrice)}/${esc(line.unitLabel)}</small>`:''}${line.showUnitPrice&&line.purchaseCost!=null?`<small>Compra: ${fmtMoney(line.purchaseCost)}</small>`:''}${myPriceField(line,estimate)}</div></div>`).join('')}`).join('');
+    m.innerHTML=!quote.lines.length?`<h2>Compras e orçamento</h2>${errors}<div class="empty">Marque refeições na aba Plano ou sincronize o catálogo.</div>`:`<h2>Compras e orçamento</h2>${errors}${pending}
+    <div class="shop"><aside class="shop-side"><section class="card shop-total" aria-label="Resumo do orçamento"><div class="total"><small>Orçamento do ciclo</small><strong>${totalText}</strong></div>
+    <div class="total-row"><div><b>${quote.unitPrice==null?'A confirmar':money(quote.unitPrice)}</b>por marmita</div><div><b>${quote.marmitaCount}</b>${quote.marmitaCount===1?'marmita':'marmitas'}</div><div><b>${quote.lines.length}</b>${quote.lines.length===1?'item':'itens'}</div></div>
+    ${budgetStatus}${breakdown}${terms}<p class="quote-status">${quote.offline&&quote.syncedAt?`Orçamento gerado offline em ${new Date(quote.syncedAt).toLocaleString('pt-BR')} — sujeito à confirmação de disponibilidade.`:quote.status==='ready'?'Orçamento calculado com o catálogo aprovado.':'Os valores dependem da validação do catálogo.'} <button class="link-btn" type="button" onclick="syncCatalog()">Atualizar preços</button></p>
+    ${sendButton||whatsLink?`<div class="shop-send${whatsLink?' saved':''}">${sendButton}${whatsLink}</div>`:''}${quote.offline&&quote.syncedAt?`<p class="net">Catálogo sincronizado em ${new Date(quote.syncedAt).toLocaleString('pt-BR')}.</p>`:''}</section></aside>
+    <div class="shop-main">${estimateCard}<section class="card shop-list">${list}</section></div></div>
+    ${sendButton||whatsLink?`<div class="cta-bar"><div class="cta-total"><small>Orçamento do ciclo</small><b>${totalText}</b></div>${whatsLink||barButton}</div>`:''}`;
   }
   if(tab===4)m.innerHTML=renderAdmin();
   if(successMessage)m.insertAdjacentHTML('afterbegin',successFeedback());
@@ -551,8 +709,43 @@ function view(){
   if(planError)m.insertAdjacentHTML('afterbegin',`<p class="warn" role="alert">${esc(planError)}</p>`);
   ensureOnlineQuote();
 }
-function openPlanSheet(){planOpen=true;planJustOpened=true;view();setTimeout(()=>$('#plan-sheet .imp-opt')?.focus({preventScroll:true}),280)}
-function closePlanSheet(){const w=$('#plan-sheet');if(!w||w.classList.contains('leave'))return;w.classList.remove('enter');w.classList.add('leave');setTimeout(()=>{planOpen=false;view();$('#plan-start')?.focus({preventScroll:true})},230)}
+// folha "+ Alimento": o cliente inclui itens numa refeição do próprio plano
+function addSheetHtml(){
+  const meal=P[addMeal];
+  return `<div class="sheet-wrap${addJustOpened?' enter':''}" id="plan-sheet"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="add-title"><div class="sheet-grip" data-drag aria-hidden="true"></div>
+  <div class="sheet-head" data-drag><h3 id="add-title">Adicionar alimentos <span class="sheet-count" aria-live="polite">${addRows.length}</span></h3><p>${esc(meal.name)}</p></div>
+  ${addError?`<p class="warn" role="alert">${esc(addError)}</p>`:''}
+  <form class="add-form" onsubmit="event.preventDefault();submitAddFoods()"><div class="add-rows">${addRows.map((row,i)=>`<div class="add-row"><input data-add="nome" data-i="${i}" required autocomplete="off" aria-label="Alimento" placeholder="Alimento, ex.: brócolis cozido" value="${esc(row.nome)}"><input data-add="qtd" data-i="${i}" required inputmode="decimal" autocomplete="off" aria-label="Quantidade" placeholder="Qtd." value="${esc(row.qtd)}"><select data-add="un" data-i="${i}" aria-label="Unidade">${['g','ml','un','fatias'].map(unit=>`<option${row.un===unit?' selected':''}>${unit}</option>`).join('')}</select><button class="row-x" type="button" aria-label="Remover este alimento" onclick="removeAddRow(${i})">×</button></div>`).join('')}</div>
+  <button class="add-more" type="button" onclick="moreAddRow()">+ Outro alimento</button><button class="p" type="submit">Adicionar à refeição</button></form></div></div>`;
+}
+function openAddSheet(mi){planOpen=false;addMeal=mi;addRows=[newAddRow()];addError='';addJustOpened=true;view();setTimeout(()=>$('#plan-sheet .add-row input')?.focus({preventScroll:true}),280)}
+function moreAddRow(){addRows.push(newAddRow());addError='';view();const names=document.querySelectorAll('#plan-sheet [data-add=nome]');names[names.length-1]?.focus({preventScroll:true})}
+function removeAddRow(i){if(addRows.length<2)return;addRows.splice(i,1);view();const names=document.querySelectorAll('#plan-sheet [data-add=nome]');names[Math.min(i,names.length-1)]?.focus({preventScroll:true})}
+function submitAddFoods(){
+  const meal=P[addMeal];if(!meal)return;
+  const fail=message=>{addError=message;view()};
+  const rows=addRows.map(row=>({nome:String(row.nome).replace(/[\r\n#|+]/g,' ').replace(/\s+/g,' ').trim(),qtd:Number(String(row.qtd).trim().replace(',','.')),un:row.un}));
+  if(rows.some(row=>!row.nome||!(row.qtd>0)))return fail('Preencha o nome e uma quantidade maior que zero em cada alimento.');
+  if(rows.some(row=>/(^|\s)ou(\s|$)/i.test(row.nome)||/^\d/.test(row.nome)))return fail('Escreva um alimento por linha, sem “ou” e sem começar com número.');
+  const lines=S.text.split('\n'),starts=[];
+  lines.forEach((line,index)=>{if(/^\s*#(?!#)/.test(line))starts.push(index)});
+  if(starts.length!==P.length)return fail('Não encontrei esta refeição no texto do plano. Use “Trocar de plano” e “Montar manualmente”.');
+  let at=addMeal+1<starts.length?starts[addMeal+1]:lines.length;
+  while(at>starts[addMeal]+1&&!lines[at-1].trim())at--;
+  lines.splice(at,0,...rows.map(row=>`${String(row.qtd).replace('.',',')}${row.un==='g'||row.un==='ml'?row.un:' '+row.un} ${row.nome}`));
+  const text=lines.join('\n'),{meals}=parsePlanText(text,cat),count=item=>item.opts.reduce((sum,option)=>sum+option.comps.length,0);
+  if(meals.length!==P.length||count(meals[addMeal])!==count(meal)+rows.length)return fail('Não consegui adicionar. Confira o nome e a quantidade.');
+  // os itens entram no fim da refeição, então as marcações já feitas continuam valendo
+  P=meals;S.text=text;captureText=text;S.prices=pruneManualPrices(S.prices,P);addMeal=-1;save();
+  showSuccess(rows.length===1?`1 alimento adicionado em ${meal.name}.`:`${rows.length} alimentos adicionados em ${meal.name}.`);
+}
+function removePlan(){
+  if(!confirm('Remover o plano deste aparelho? As marcações e os preços que você digitou também saem.'))return;
+  P=[];S.text='';captureText='';S.off={};S.moff={};S.prices={};imp.draft=null;imp.mode='';save();view();
+}
+
+function openPlanSheet(){addMeal=-1;planOpen=true;planJustOpened=true;view();setTimeout(()=>$('#plan-sheet .imp-opt')?.focus({preventScroll:true}),280)}
+function closePlanSheet(){const w=$('#plan-sheet');if(!w||w.classList.contains('leave'))return;w.classList.remove('enter');w.classList.add('leave');setTimeout(()=>{planOpen=false;addMeal=-1;view();$('#plan-start')?.focus({preventScroll:true})},230)}
 function go(i){tab=Math.min(4,Math.max(0,Number(i)||0));screenError='';save();view();$('#m').scrollTop=0}
 const impOptions=()=>({isKnownFood:(catalogSnapshot?.foods||catalogSnapshot?.approved_foods)?.length?name=>matchFoodName(name,(catalogSnapshot.foods||catalogSnapshot.approved_foods).map(f=>({name:f.canonical_name,aliases:(catalogSnapshot.aliases||[]).filter(a=>a.food_id===f.id).map(a=>a.alias)}))).status==='matched':undefined});
 function renderImportCard(){
@@ -893,18 +1086,17 @@ async function createAndShareQuote(button){
     if(adminSession)await refreshAdmin();
   });
 }
-Object.assign(window,{openPlanSheet,closePlanSheet,setManualPrice,linkRequestAsAlias,S,DEF,save,view,go,doParse,analyzeCapture,loadExampleCapture,tg,setCustomerName,syncCatalog,openAdmin,adminLogin,adminSendPasswordReset,adminSaveRecoveryPassword,adminLogout,saveConfigFromForm,saveFoodFromForm,editAdminFood,cancelFoodEdit,setFoodStatus,deleteFood,saveAliasFromForm,deleteAlias,startPendingFood,startRemoteFoodRequest,createAndShareQuote,showSuccess,importInterpret,importPdf,importChooseSchedule,importPick,importBack,importEdit,importRemove,importMeal,importRemoveMeal,importMealSelect,importMealName,importOptionSelect,importOptionName,importCategory,importDraftResume,importDraftDiscard,importQuick,importPickFood,importDupUse,importDupKeep,importAddManual,importConfirm,importUndo});
-$('#m').addEventListener('input',event=>{if(event.target.id==='cycle-budget')setBudget(event.target.value);if(event.target.id==='tx')captureText=event.target.value});
+Object.assign(window,{openAddSheet,moreAddRow,removeAddRow,submitAddFoods,removePlan,openPlanSheet,closePlanSheet,setManualPrice,linkRequestAsAlias,S,DEF,save,view,go,doParse,analyzeCapture,loadExampleCapture,tg,setCustomerName,syncCatalog,openAdmin,adminLogin,adminSendPasswordReset,adminSaveRecoveryPassword,adminLogout,saveConfigFromForm,saveFoodFromForm,editAdminFood,cancelFoodEdit,setFoodStatus,deleteFood,saveAliasFromForm,deleteAlias,startPendingFood,startRemoteFoodRequest,createAndShareQuote,showSuccess,importInterpret,importPdf,importChooseSchedule,importPick,importBack,importEdit,importRemove,importMeal,importRemoveMeal,importMealSelect,importMealName,importOptionSelect,importOptionName,importCategory,importDraftResume,importDraftDiscard,importQuick,importPickFood,importDupUse,importDupKeep,importAddManual,importConfirm,importUndo});
+$('#m').addEventListener('input',event=>{const field=event.target.dataset?.add;if(field&&addRows[event.target.dataset.i])addRows[event.target.dataset.i][field]=event.target.value;if(event.target.id==='cycle-budget')setBudget(event.target.value);if(event.target.id==='tx')captureText=event.target.value});
 // folha do plano: fecha tocando fora, com Esc ou arrastando para baixo
 let sheetDrag=null;
 $('#m').addEventListener('click',event=>{if(event.target.id==='plan-sheet')closePlanSheet()});
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&planOpen)closePlanSheet()});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&(planOpen||addMeal>=0))closePlanSheet()});
 $('#m').addEventListener('pointerdown',event=>{const grip=event.target.closest('#plan-sheet [data-drag]');if(!grip)return;const sheet=grip.closest('.sheet');sheetDrag={sheet,y:event.clientY,t:event.timeStamp,dy:0};sheet.style.transition='none';sheet.setPointerCapture(event.pointerId)});
 $('#m').addEventListener('pointermove',event=>{if(!sheetDrag)return;sheetDrag.dy=Math.max(0,event.clientY-sheetDrag.y);sheetDrag.sheet.style.transform='translateY('+sheetDrag.dy+'px)'});
 const endSheetDrag=event=>{if(!sheetDrag)return;const {sheet,dy,t}=sheetDrag,fast=dy/Math.max(1,event.timeStamp-t)>.6;sheetDrag=null;sheet.style.transition='';if(dy>sheet.offsetHeight*.3||(fast&&dy>24)){sheet.style.setProperty('--from',dy+'px');sheet.style.transform='';closePlanSheet()}else sheet.style.transform=''};
 $('#m').addEventListener('pointerup',endSheetDrag);$('#m').addEventListener('pointercancel',endSheetDrag);
 $('#th').onclick=()=>{const d=document.documentElement,dark=d.dataset.theme==='dark';d.dataset.theme=S.theme=dark?'light':'dark';save();view()};
-$('#sync').onclick=syncCatalog;
 $('#admin').onclick=openAdmin;
 if(S.theme)document.documentElement.dataset.theme=S.theme;
 try{P=parsePlan(S.text)}
