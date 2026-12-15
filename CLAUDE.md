@@ -10,6 +10,7 @@ lista de compras com custos. Publicado no GitHub Pages (https://mncprime.github.
 - `src/domain/plan-parser.js`: `parsePlanText` (o `parsePlan` do `index.html` só o chama).
 - `src/domain/commercial.js`: `calculateCommercialQuote` (cálculo do ciclo, peso cru,
   compra e custos), `DEFAULT_COOKING_FACTORS`, snapshot e texto para WhatsApp.
+- `src/domain/theme.js`: tema do fornecedor (padrão, limpeza, contraste e CSS gerado).
 - `src/utils/pricing-engine.js`: agregação de itens e arredondamento por embalagem.
 - `src/importer/`: importação de plano por PDF (pdfjs-dist local) ou texto, com
   revisão manual antes de confirmar.
@@ -100,7 +101,12 @@ No cálculo, a categoria do catálogo tem prioridade.
 - Mobile first, alvos de toque de pelo menos 44 px, foco visível.
 - Tema por variáveis CSS. O claro é o padrão; o escuro só entra por escolha do
   usuário (`[data-theme=dark]`, salvo em `S.theme`) e não segue o tema do sistema.
-  Nunca usar cores fixas fora das variáveis.
+  Nunca usar cores fixas fora das variáveis. Tamanho de letra sempre em
+  `calc(Npx*var(--fs))`.
+- O fornecedor edita o tema no painel do admin. Ele fica em `business_themes`
+  (leitura pública, escrita só de admin), com cópia em `localStorage` (`nf2-theme`).
+  Todo tema passa por `cleanTheme` antes de virar CSS. Cor padrão nova ou alterada
+  muda em `index.html` e em `DEFAULT_THEME`.
 - Texto da interface em português do Brasil.
 - Qualquer leitura ou escrita em `localStorage` fica dentro de try/catch.
 - Mudança de banco é uma migração nova em `supabase/migrations/`. Aplicar a migração
