@@ -19,17 +19,18 @@ const ICONS = {
 export function renderChooser(state, esc) {
   const card = (mode, ico, title, text, extra = '', disabled = false) =>
     `<button type="button" class="imp-opt${extra}" ${disabled ? 'disabled aria-disabled="true"' : `onclick="importPick('${mode}')"`}><span class="imp-ico">${ico}</span><span class="imp-txt"><b>${title}</b><small>${text}</small></span>${disabled ? '<em class="imp-soon">Em breve</em>' : ''}</button>`;
-  return `<h3>Importar plano alimentar</h3><p class="plan-editor-hint">Como deseja adicionar seu plano? Nada é salvo antes da sua confirmação.</p>
+  return `<h3>${state.pasting ? 'Colar o texto do plano' : 'Como quer trazer o plano?'}</h3><p class="plan-editor-hint">${state.pasting ? 'Uma refeição por bloco, um alimento por linha, com a quantidade.' : 'Nada é salvo antes da sua confirmação.'}</p>
   ${state.error ? `<p class="warn" role="alert">${esc(state.error)}</p>` : ''}
   ${state.pdfError ? `<p class="warn" role="status">${esc(state.pdfError)}</p>` : ''}
   ${state.loading ? `<div class="capture-loading" role="status"><svg class="saving-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" opacity=".25"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Lendo ${esc(state.fileName || 'documento')}…</span></div>` : ''}
-  <div class="imp-opts">
-    ${card('text', ICONS.text, 'Colar texto', 'Cole o plano recebido por WhatsApp, e-mail ou outro documento.')}
-    ${card('manual', ICONS.manual, 'Montar manualmente', 'Adicione refeições e alimentos passo a passo.')}
-  </div>
-  <div class="capture-input"><label class="capture-label" for="tx">Ou cole seu plano abaixo</label>
+  ${state.pasting ? `<div class="capture-input">
   <textarea id="tx" aria-label="Plano em texto" placeholder="Café da manhã | 06:00&#10;1 un banana ou 150g mamão&#10;3 ovos mexidos">${esc(state.text)}</textarea></div>
-  <div class="capture-actions"><button class="p" type="button" onclick="importInterpret()">Interpretar plano</button></div>
+  <div class="capture-actions"><button class="p" type="button" onclick="importInterpret()">Ler plano</button><button class="s" type="button" onclick="importPasteBack()">Voltar</button></div>` : `<div class="imp-opts">
+    <button type="button" class="imp-opt" onclick="document.getElementById('plan-pdf').click()" ${state.loading ? 'disabled' : ''}><span class="imp-ico">${ICONS.pdf}</span><span class="imp-txt"><b>Enviar PDF</b><small>O arquivo que o nutricionista mandou</small></span></button>
+    <input id="plan-pdf" type="file" accept="application/pdf,.pdf" hidden aria-label="PDF do plano" onchange="importPdf(this)">
+    ${card('text', ICONS.text, 'Colar o texto do plano', 'Copiado do WhatsApp, e-mail ou documento')}
+    ${card('manual', ICONS.manual, 'Montar à mão', 'Refeição por refeição')}
+  </div>`}
   <details class="plan-editor"><summary>Ajuda e exemplo</summary><p class="plan-editor-hint">Uma refeição por título (ex.: “Almoço | 12:00”), um alimento por linha, “ou” entre substituições e “+” para vários itens. Entendemos g, kg, ml, litros, un e fatias.</p><button class="s" type="button" onclick="loadExampleCapture()">Usar exemplo</button></details>`;
 }
 

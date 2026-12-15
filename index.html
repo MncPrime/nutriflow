@@ -269,6 +269,10 @@ button.s.quiet{border-color:var(--line);color:var(--mut)}
 .shop-total .budget-status{margin-top:14px}
 .shop-send{display:none;gap:10px;margin-top:16px}
 .shop-link{display:grid;place-items:center;min-height:48px;padding:0 20px;border:1.5px solid var(--pri);border-radius:var(--r-pill);color:var(--pri);font-weight:700;text-align:center;text-decoration:none}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:8px 16px;cursor:pointer}
+.switch input{appearance:none;position:relative;flex:none;width:46px;height:28px;min-height:0;margin:0;padding:0;border:0;border-radius:var(--r-pill);background:var(--mut);cursor:pointer;transition:background-color .15s}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--card);transition:transform .15s}
+.switch input:checked{background:var(--pri)}.switch input:checked::after{transform:translateX(18px)}
 .shop-list{padding:6px 16px}
 .shop-list .sec{margin:16px 0 2px;color:var(--mut);font-size:14px}
 .shop-list .sec+.ln{border-top:0}
@@ -480,6 +484,8 @@ function myPriceField(line,estimate){
   const key=manualPriceKey(line),entry=estimate.priced.get(key),unit=manualPriceUnit(line);
   return `<label class="my-price">Seu preço R$/${unit}<input type="text" inputmode="decimal" autocomplete="off" data-key="${esc(key)}" value="${entry?esc(String(entry.price).replace('.',',')):''}" aria-label="Seu preço de ${esc(line.name)} por ${unit}" onchange="setManualPrice(this.dataset.key,this.value)"></label><span class="my-cost">${entry?`Seu custo: ${fmtMoney(entry.cost,'BRL')}`:''}</span>`;
 }
+const comparing=()=>S.compare??Object.keys(S.prices||{}).length>0;
+function setCompare(on){S.compare=!!on;save();view();$('#compare-prices')?.focus({preventScroll:true})}
 function setManualPrice(key,value){
   const prices={...S.prices};
   if(String(value).trim()==='')delete prices[key];else prices[key]=value;
@@ -694,13 +700,13 @@ function view(){
     const whatsLink=lastQuoteLink&&!expired?`<a class="s shop-link" href="${lastQuoteLink}" target="_blank" rel="noopener">Abrir orçamento no WhatsApp</a>`:'';
     const totalText=quote.finalPrice==null?'A confirmar':money(quote.finalPrice);
     const unit=line=>line.baseUnit==='unit'?'un':line.baseUnit;
-    const list=Object.keys(sections).sort().map(section=>`<div class="sec">${esc(section)}</div>${sections[section].map(line=>`<div class="ln"><div>${esc(line.name)}<small>${line.unitMismatch?'Unidade incompatível com o catálogo':line.pending?'Aguardando aprovação ou preço do administrador':line.category==='out'||line.category==='supl'||line.category==='ovo'?'Necessário '+formatQuantity(line.rawAmount,unit(line)):'Prescrito '+formatQuantity(line.prescribedAmount,unit(line))+' → cru '+formatQuantity(line.rawAmount,unit(line))}</small>${line.pending?'<small class="quote-pending">Pendente de validação</small>':''}</div><div><b>${line.purchaseAmount!=null?formatQuantity(line.purchaseAmount,line.unitLabel):line.unitMismatch?'A confirmar':formatQuantity(line.rawAmount,unit(line))}</b>${line.showUnitPrice&&line.unitPrice!=null?`<small>${fmtMoney(line.unitPrice)}/${esc(line.unitLabel)}</small>`:''}${line.showUnitPrice&&line.purchaseCost!=null?`<small>Compra: ${fmtMoney(line.purchaseCost)}</small>`:''}${myPriceField(line,estimate)}</div></div>`).join('')}`).join('');
+    const list=Object.keys(sections).sort().map(section=>`<div class="sec">${esc(section)}</div>${sections[section].map(line=>`<div class="ln"><div>${esc(line.name)}<small>${line.unitMismatch?'Unidade incompatível com o catálogo':line.pending?'Aguardando aprovação ou preço do administrador':line.category==='out'||line.category==='supl'||line.category==='ovo'?'Necessário '+formatQuantity(line.rawAmount,unit(line)):'Prescrito '+formatQuantity(line.prescribedAmount,unit(line))+' → cru '+formatQuantity(line.rawAmount,unit(line))}</small>${line.pending?'<small class="quote-pending">Pendente de validação</small>':''}</div><div><b>${line.purchaseAmount!=null?formatQuantity(line.purchaseAmount,line.unitLabel):line.unitMismatch?'A confirmar':formatQuantity(line.rawAmount,unit(line))}</b>${line.showUnitPrice&&line.unitPrice!=null?`<small>${fmtMoney(line.unitPrice)}/${esc(line.unitLabel)}</small>`:''}${line.showUnitPrice&&line.purchaseCost!=null?`<small>Compra: ${fmtMoney(line.purchaseCost)}</small>`:''}${comparing()?myPriceField(line,estimate):''}</div></div>`).join('')}`).join('');
     m.innerHTML=!quote.lines.length?`<h2>Compras e orçamento</h2>${errors}<div class="empty">Marque refeições na aba Plano ou sincronize o catálogo.</div>`:`<h2>Compras e orçamento</h2>${errors}${pending}
     <div class="shop"><aside class="shop-side"><section class="card shop-total" aria-label="Resumo do orçamento"><div class="total"><small>Orçamento do ciclo</small><strong>${totalText}</strong></div>
     <div class="total-row"><div><b>${quote.unitPrice==null?'A confirmar':money(quote.unitPrice)}</b>por marmita</div><div><b>${quote.marmitaCount}</b>${quote.marmitaCount===1?'marmita':'marmitas'}</div><div><b>${quote.lines.length}</b>${quote.lines.length===1?'item':'itens'}</div></div>
     ${budgetStatus}${breakdown}${terms}<p class="quote-status">${quote.offline&&quote.syncedAt?`Orçamento gerado offline em ${new Date(quote.syncedAt).toLocaleString('pt-BR')} — sujeito à confirmação de disponibilidade.`:quote.status==='ready'?'Orçamento calculado com o catálogo aprovado.':'Os valores dependem da validação do catálogo.'} <button class="link-btn" type="button" onclick="syncCatalog()">Atualizar preços</button></p>
     ${sendButton||whatsLink?`<div class="shop-send${whatsLink?' saved':''}">${sendButton}${whatsLink}</div>`:''}${quote.offline&&quote.syncedAt?`<p class="net">Catálogo sincronizado em ${new Date(quote.syncedAt).toLocaleString('pt-BR')}.</p>`:''}</section></aside>
-    <div class="shop-main">${estimateCard}<section class="card shop-list">${list}</section></div></div>
+    <div class="shop-main"><label class="card switch"><span>Comparar com os preços que eu pago</span><input type="checkbox" role="switch" id="compare-prices" ${comparing()?'checked':''} onchange="setCompare(this.checked)"></label>${comparing()?estimateCard:''}<section class="card shop-list">${list}</section></div></div>
     ${sendButton||whatsLink?`<div class="cta-bar"><div class="cta-total"><small>Orçamento do ciclo</small><b>${totalText}</b></div>${whatsLink||barButton}</div>`:''}`;
   }
   if(tab===4)m.innerHTML=renderAdmin();
@@ -744,7 +750,7 @@ function removePlan(){
   P=[];S.text='';captureText='';S.off={};S.moff={};S.prices={};imp.draft=null;imp.mode='';save();view();
 }
 
-function openPlanSheet(){addMeal=-1;planOpen=true;planJustOpened=true;view();setTimeout(()=>$('#plan-sheet .imp-opt')?.focus({preventScroll:true}),280)}
+function openPlanSheet(){addMeal=-1;imp.pasting=false;imp.error='';planOpen=true;planJustOpened=true;view();setTimeout(()=>$('#plan-sheet .imp-opt')?.focus({preventScroll:true}),280)}
 function closePlanSheet(){const w=$('#plan-sheet');if(!w||w.classList.contains('leave'))return;w.classList.remove('enter');w.classList.add('leave');setTimeout(()=>{planOpen=false;addMeal=-1;view();$('#plan-start')?.focus({preventScroll:true})},230)}
 function go(i){tab=Math.min(4,Math.max(0,Number(i)||0));screenError='';save();view();$('#m').scrollTop=0}
 const impOptions=()=>({isKnownFood:(catalogSnapshot?.foods||catalogSnapshot?.approved_foods)?.length?name=>matchFoodName(name,(catalogSnapshot.foods||catalogSnapshot.approved_foods).map(f=>({name:f.canonical_name,aliases:(catalogSnapshot.aliases||[]).filter(a=>a.food_id===f.id).map(a=>a.alias)}))).status==='matched':undefined});
@@ -778,7 +784,7 @@ async function importPdf(input){
     }
     applyPdfText(schedules[0]?.text||text,pages,schedules[0]?.name||'');
   }catch(error){imp.error=error instanceof Error?error.message:'Não foi possível ler o PDF.'}
-  finally{imp.loading=false;view()}
+  finally{imp.loading=false;if(imp.error)planOpen=true;view()}
 }
 function applyPdfText(text,pages,scheduleName=''){
   if(!isLikelyPlan(text)){imp.error='Este PDF não parece conter um plano alimentar. Confira o arquivo ou cole o texto.';return}
@@ -794,12 +800,13 @@ function importChooseSchedule(index){
   applyPdfText(schedule.text,imp.pdfPages,schedule.name);
   view();
 }
+function importPasteBack(){imp.pasting=false;imp.error='';view();$('#plan-sheet .imp-opt')?.focus({preventScroll:true})}
 function importPick(mode){
   imp.error='';foodSuggestions=[];
-  if(mode==='text'){imp.mode='';imp.draft=null;view();setTimeout(()=>$('#tx')?.focus(),0);return}
+  if(mode==='text'){imp.pasting=true;imp.mode='';imp.draft=null;view();setTimeout(()=>$('#tx')?.focus(),0);return}
   if(mode==='manual'){imp.mode='manual';imp.manualMeal='new';imp.manualMealName='';imp.manualOption='';imp.manualOptionName='';imp.manualQuantity='';imp.manualUnit='g';imp.manualSubstitution='auto';imp.quick='';imp.quickPreview=null;imp.guidedCategory='';imp.manualTouched=false;imp.lastAdded=null;imp.pendingDraft=Boolean(readImpDraft());imp.draft=buildDraft(S.text,impOptions()).draft;refresh(imp,impOptions());view();return}
 }
-function importBack(){imp.lastAdded=null;imp.pendingDraft=false;imp.manualTouched=false;imp.guidedCategory='';imp.mode='';imp.draft=null;imp.stats=null;imp.error='';imp.pdfSchedules=[];imp.pdfPages=0;imp.quickPreview=null;imp.manualMeal='new';imp.manualMealName='';imp.manualOption='';imp.manualOptionName='';imp.manualQuantity='';imp.manualUnit='g';imp.manualSubstitution='auto';foodSuggestions=[];view()}
+function importBack(){planOpen=true;imp.lastAdded=null;imp.pendingDraft=false;imp.manualTouched=false;imp.guidedCategory='';imp.mode='';imp.draft=null;imp.stats=null;imp.error='';imp.pdfSchedules=[];imp.pdfPages=0;imp.quickPreview=null;imp.manualMeal='new';imp.manualMealName='';imp.manualOption='';imp.manualOptionName='';imp.manualQuantity='';imp.manualUnit='g';imp.manualSubstitution='auto';foodSuggestions=[];view()}
 function importEdit(id,field,value){updateAlt(imp,id,field,value,impOptions());view()}
 function importRemove(id){removeAlt(imp,id,impOptions());view()}
 function importMeal(id,field,value){updateMeal(imp,id,field,value)}
@@ -906,7 +913,7 @@ function importConfirm(){
   imp.mode='';imp.draft=null;imp.stats=null;imp.error='';imp.quickPreview=null;
   save();showSuccess(skipped.length?`Plano aplicado. ${skipped.length} item(ns) ficaram de fora por falta de quantidade.`:'Plano aplicado. Revise as refeições abaixo.');view();
 }
-function loadExampleCapture(){captureText=DEF;imp.draft=null;imp.mode='';view()}
+function loadExampleCapture(){imp.pasting=true;captureText=DEF;imp.draft=null;imp.mode='';view()}
 function tg(o,k){S[o][k]=!S[o][k];save();view()}
 function setCustomerName(value){S.customerName=value;save()}
 function setBudget(value){
@@ -1086,7 +1093,7 @@ async function createAndShareQuote(button){
     if(adminSession)await refreshAdmin();
   });
 }
-Object.assign(window,{openAddSheet,moreAddRow,removeAddRow,submitAddFoods,removePlan,openPlanSheet,closePlanSheet,setManualPrice,linkRequestAsAlias,S,DEF,save,view,go,doParse,analyzeCapture,loadExampleCapture,tg,setCustomerName,syncCatalog,openAdmin,adminLogin,adminSendPasswordReset,adminSaveRecoveryPassword,adminLogout,saveConfigFromForm,saveFoodFromForm,editAdminFood,cancelFoodEdit,setFoodStatus,deleteFood,saveAliasFromForm,deleteAlias,startPendingFood,startRemoteFoodRequest,createAndShareQuote,showSuccess,importInterpret,importPdf,importChooseSchedule,importPick,importBack,importEdit,importRemove,importMeal,importRemoveMeal,importMealSelect,importMealName,importOptionSelect,importOptionName,importCategory,importDraftResume,importDraftDiscard,importQuick,importPickFood,importDupUse,importDupKeep,importAddManual,importConfirm,importUndo});
+Object.assign(window,{importPasteBack,setCompare,openAddSheet,moreAddRow,removeAddRow,submitAddFoods,removePlan,openPlanSheet,closePlanSheet,setManualPrice,linkRequestAsAlias,S,DEF,save,view,go,doParse,analyzeCapture,loadExampleCapture,tg,setCustomerName,syncCatalog,openAdmin,adminLogin,adminSendPasswordReset,adminSaveRecoveryPassword,adminLogout,saveConfigFromForm,saveFoodFromForm,editAdminFood,cancelFoodEdit,setFoodStatus,deleteFood,saveAliasFromForm,deleteAlias,startPendingFood,startRemoteFoodRequest,createAndShareQuote,showSuccess,importInterpret,importPdf,importChooseSchedule,importPick,importBack,importEdit,importRemove,importMeal,importRemoveMeal,importMealSelect,importMealName,importOptionSelect,importOptionName,importCategory,importDraftResume,importDraftDiscard,importQuick,importPickFood,importDupUse,importDupKeep,importAddManual,importConfirm,importUndo});
 $('#m').addEventListener('input',event=>{const field=event.target.dataset?.add;if(field&&addRows[event.target.dataset.i])addRows[event.target.dataset.i][field]=event.target.value;if(event.target.id==='cycle-budget')setBudget(event.target.value);if(event.target.id==='tx')captureText=event.target.value});
 // folha do plano: fecha tocando fora, com Esc ou arrastando para baixo
 let sheetDrag=null;
