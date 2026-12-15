@@ -66,3 +66,16 @@ test('public quote includes ingredient prices and cost breakdown only when the a
   assert.equal(result.markupAmount, 1);
   assert.equal(result.appFeeAmount, 0.2);
 });
+
+test('public quote exposes validity and deposit but keeps the safety margin internal', () => {
+  const withRules = {
+    ...quote, safetyAmount: 0.016, validUntil: '2026-10-05T00:00:00.000Z', depositPercent: 50, depositAmount: 1.76,
+  };
+  const hidden = toPublicQuote(withRules);
+  assert.equal(hidden.validUntil, '2026-10-05T00:00:00.000Z');
+  assert.equal(hidden.depositPercent, 50);
+  assert.equal(hidden.depositAmount, 1.76);
+  assert.equal(hidden.safetyAmount, undefined);
+  const shown = toPublicQuote({ ...withRules, configSnapshot: { currency: 'BRL', show_food_prices: true } });
+  assert.equal(shown.safetyAmount, 0.016);
+});
