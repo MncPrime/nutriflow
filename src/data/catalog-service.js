@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { getCatalogSnapshot, saveCatalogSnapshot } from './local-db.js';
 import { validateQuoteRules } from '../domain/commercial.js';
+import { cleanTheme } from '../domain/theme.js';
 
 const BUSINESS_ID = '00000000-0000-0000-0000-000000000001';
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
@@ -271,4 +272,28 @@ export async function saveAdminConfig({ id, ...values }) {
     .single();
   if (error) throw new Error(`Falha ao salvar parâmetros comerciais: ${error.message}`);
   return data;
+}
+
+// Código do PostgREST para tabela inexistente: a migração do tema ainda não rodou.
+const MISSING_TABLE = new Set(['PGRST205', '42P01']);
+
+export async function loadBusinessTheme() {
+  if (!supabase) return null;
+  const { data, error } = await supabase.from('business_themes')
+    .select('theme').eq('business_id', BUSINESS_ID).maybeSingle();
+  if (error) throw new Error(`Falha ao carregar o tema: ${error.message}`);
+  return data ? cleanTheme(data.theme) : null;
+}
+
+export async function saveBusinessTheme(theme) {
+  if (!supabase) throw new Error('Supabase não configurado.');
+  const { data, error } = await supabase.from('business_themes')
+    .upsert({ business_id: BUSINESS_ID, theme: cleanTheme(theme) })
+    .select('theme').single();
+  if (error) {
+    throw new Error(MISSING_TABLE.has(error.code)
+      ? 'O banco ainda não guarda o tema. Aplique a migração 20261215000000_business_theme.sql e tente de novo.'
+      : `Falha ao salvar o tema: ${error.message}`);
+  }
+  return cleanTheme(data.theme);
 }
